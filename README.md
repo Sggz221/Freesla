@@ -58,8 +58,8 @@ Native dynamic notch app for macbook
 
 ### Opción 1: descargar el release
 
-1. Descarga `Freesla-0.4.0.zip` desde [Releases](https://github.com/Sggz221/Freesla/releases) y descomprímelo.
-2. Mueve `Freesla.app` a `/Applications` (necesario para que el inicio automático sea fiable).
+1. Descarga `Freesla-0.4.0.dmg` desde [Releases](https://github.com/Sggz221/Freesla/releases) y ábrelo.
+2. Arrastra `Freesla` a la carpeta `Applications` de la ventana (necesario para que el inicio automático sea fiable).
 3. La app está firmada con un certificado de desarrollo, **no notarizada**, así que macOS la bloqueará la primera
    vez. Quita la cuarentena y ábrela:
 
@@ -83,6 +83,9 @@ open Freesla.xcodeproj
 En Xcode, elige tu equipo en *Signing & Capabilities* (vale un Apple ID gratuito) y pulsa ⌘R. Para una app suelta:
 `xcodebuild -scheme Freesla -configuration Release -derivedDataPath build build` deja `Freesla.app` en
 `build/Build/Products/Release/`.
+
+Para generar el instalador `.dmg` (requiere `brew install create-dmg`; la primera vez macOS pide permiso de
+Automatización para que la terminal controle Finder): `./scripts/make-dmg.sh` deja `build/Freesla-<versión>.dmg`.
 
 ### Desinstalar
 
