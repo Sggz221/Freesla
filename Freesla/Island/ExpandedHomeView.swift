@@ -440,7 +440,7 @@ struct AirDropZone: View {
             AirDropSender.send(model.shelf.items.map(\.url))
         } label: {
             VStack(spacing: 3) {
-                Image(systemName: "airdrop").font(.system(size: 18))
+                Image("AirDropIcon").resizable().scaledToFit().frame(width: 20, height: 20)
                 Text("AirDrop").font(.system(size: 10, weight: .medium))
             }
             .foregroundStyle(.white.opacity(isTargeted || hasItems ? 0.95 : 0.55))
