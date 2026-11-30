@@ -8,6 +8,7 @@
 //
 
 import AppKit
+import ServiceManagement
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -27,7 +28,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var termSource: DispatchSourceSignal?
     private var collapseDeadline: Date?
 
+    /// SMAppService no dice a qué ruta apunta el registro, así que guardamos la ruta con la que
+    /// nos registramos. Si la app ahora corre desde otra (p. ej. se movió a /Applications) y el
+    /// inicio de sesión estaba activo, se vuelve a registrar para que no apunte a una ruta muerta.
+    /// Los builds de Xcode (DerivedData) se ignoran para no registrar una ruta temporal.
+    private func refreshLoginItemRegistration() {
+        let path = Bundle.main.bundleURL.path
+        guard !path.contains("/DerivedData/"), !path.hasPrefix("/private/") else { return }
+        let key = "loginItemRegisteredPath"
+        guard SMAppService.mainApp.status == .enabled,
+              UserDefaults.standard.string(forKey: key) != path else { return }
+        try? SMAppService.mainApp.unregister()
+        do {
+            try SMAppService.mainApp.register()
+            UserDefaults.standard.set(path, forKey: key)
+        } catch {
+            NSLog("Freesla: no se pudo re-registrar el inicio de sesión: \(error)")
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        refreshLoginItemRegistration()
         let panel = NotchPanel()
         let hostingView = FirstMouseHostingView(rootView: IslandView().environment(model))
         hostingView.sizingOptions = [] // que SwiftUI no intente redimensionar el panel

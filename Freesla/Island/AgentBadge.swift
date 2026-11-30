@@ -3,8 +3,7 @@
 //  Freesla
 //
 //  Logo del agente rodeado de un anillo con el % usado de la ventana de 5 h.
-//  El logo es un SF Symbol genérico; si quieres el logo real, añádelo a Assets.xcassets
-//  y cambia `Image(systemName:)` por `Image("NombreDelAsset")` en `AgentLogo`.
+//  El logo de Claude es un SVG vectorial en Assets.xcassets (ClaudeLogo), en su color original.
 //
 
 import SwiftUI
@@ -67,10 +66,21 @@ struct AgentLogo: View {
     let size: CGFloat
 
     var body: some View {
-        Image(systemName: "sparkle")
-            .font(.system(size: size, weight: .semibold))
-            .foregroundStyle(Color.agent)
-            // Mientras el agente trabaja, el logo "respira".
-            .symbolEffect(.pulse, isActive: isWorking)
+        let logo = Image("ClaudeLogo")
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+
+        // Mientras el agente trabaja, el logo "respira". `phaseAnimator` sin trigger repite en bucle;
+        // `.symbolEffect` no sirve aquí porque solo funciona con SF Symbols, no con imágenes de assets.
+        if isWorking {
+            logo.phaseAnimator([1.0, 0.45]) { content, opacity in
+                content.opacity(opacity)
+            } animation: { _ in
+                .easeInOut(duration: 0.9)
+            }
+        } else {
+            logo
+        }
     }
 }

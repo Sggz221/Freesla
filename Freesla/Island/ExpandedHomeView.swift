@@ -54,7 +54,12 @@ struct AgentStatusText: View {
             } else {
                 switch agent.activity {
                 case .working:
-                    Label("Trabajando · \(agent.project ?? "")", systemImage: "sparkle").foregroundStyle(Color.agent)
+                    Label {
+                        Text("Trabajando · \(agent.project ?? "")")
+                    } icon: {
+                        Image("ClaudeLogo").resizable().scaledToFit().frame(width: 12, height: 12)
+                    }
+                    .foregroundStyle(Color.agent)
                 case .needsInput:
                     Label("Necesita tu atención", systemImage: "exclamationmark.circle.fill").foregroundStyle(.orange)
                 case .idle:

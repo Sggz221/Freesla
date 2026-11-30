@@ -28,7 +28,13 @@ struct FreeslaApp: App {
             Toggle("Abrir al iniciar sesión", isOn: $launchAtLogin)
                 .onChange(of: launchAtLogin) { _, enabled in
                     do {
-                        if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+                        if enabled {
+                            try SMAppService.mainApp.register()
+                            UserDefaults.standard.set(Bundle.main.bundleURL.path, forKey: "loginItemRegisteredPath")
+                        } else {
+                            try SMAppService.mainApp.unregister()
+                            UserDefaults.standard.removeObject(forKey: "loginItemRegisteredPath")
+                        }
                     } catch {
                         launchAtLogin = SMAppService.mainApp.status == .enabled // no se pudo: volvemos al estado real
                     }

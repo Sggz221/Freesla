@@ -18,6 +18,43 @@ Native dynamic notch app for macbook
   permite actualizar el uso de Claude, vaciar el estante, abrir Freesla al iniciar sesión y salir.
   Para que el inicio automático sea fiable, instala la app en `/Applications` y actívalo desde ahí.
 
+> **Estado: pre-lanzamiento (0.x).** La app aún no está terminada; pueden cambiar cosas y haber errores.
+
+## Instalación
+
+### Opción 1: descargar el release
+
+1. Descarga `Freesla-0.1.0.zip` desde [Releases](https://github.com/Sggz221/Freesla/releases) y descomprímelo.
+2. Mueve `Freesla.app` a `/Applications` (necesario para que el inicio automático sea fiable).
+3. La app está firmada con un certificado de desarrollo, **no notarizada**, así que macOS la bloqueará la primera
+   vez. Quita la cuarentena y ábrela:
+
+   ```sh
+   xattr -dr com.apple.quarantine /Applications/Freesla.app
+   open /Applications/Freesla.app
+   ```
+
+   (Alternativa: intenta abrirla, y luego *Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente*.)
+4. Haz clic en el icono de Freesla de la barra de menús y activa **Abrir al iniciar sesión** si quieres.
+5. Opcional, para el estado del agente: añade los hooks de Claude Code (ver [Requisitos](#requisitos-y-configuración)).
+
+### Opción 2: compilar desde el código
+
+```sh
+git clone https://github.com/Sggz221/Freesla.git
+cd Freesla
+open Freesla.xcodeproj
+```
+
+En Xcode, elige tu equipo en *Signing & Capabilities* (vale un Apple ID gratuito) y pulsa ⌘R. Para una app suelta:
+`xcodebuild -scheme Freesla -configuration Release -derivedDataPath build build` deja `Freesla.app` en
+`build/Build/Products/Release/`.
+
+### Desinstalar
+
+Desactiva *Abrir al iniciar sesión*, sal de la app, borra `/Applications/Freesla.app` y, si quieres,
+`~/Library/Application Support/Freesla` y los hooks de `~/.claude/settings.json`.
+
 ## Requisitos y configuración
 
 - macOS 26+. App Sandbox desactivado (necesita leer `~/.claude`, el Llavero y lanzar `/usr/bin/perl`).
