@@ -32,6 +32,11 @@ nonisolated enum Setting {
     /// Segundos que se queda abierta la isla cuando se abre sola (batería baja, temporizador terminado).
     static let autoOpenSeconds = SettingKey(name: "autoOpenSeconds", fallback: 10)
 
+    // Permisos de Claude Code
+    /// Segundos que el hook espera tu respuesta antes de dejar que Claude Code pregunte en el terminal.
+    static let permissionWaitSeconds = SettingKey(name: "permissionWaitSeconds", fallback: 30)
+    static let permissionSound = SettingKey(name: "permissionSound", fallback: true)
+
     // Portapapeles
     static let clipboardLimit = SettingKey(name: "clipboardLimit", fallback: 10)
 

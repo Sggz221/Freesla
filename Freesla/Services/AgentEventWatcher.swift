@@ -24,8 +24,9 @@ final class AgentEventWatcher {
     /// true durante unos segundos tras terminar una tarea (para el aviso en la isla).
     private(set) var justFinished = false
 
-    /// Se llama con el nombre del evento ("Stop", ...). El AppDelegate lo usa para refrescar el uso.
-    @ObservationIgnored var onEvent: ((String) -> Void)?
+    /// Se llama con el nombre del evento ("Stop", ...) y su JSON completo (`session_id`, `tool_name`...).
+    /// El AppDelegate lo usa para refrescar el uso y para descartar permisos ya contestados en el terminal.
+    @ObservationIgnored var onEvent: ((String, [String: Any]) -> Void)?
 
     @ObservationIgnored private var sessions: [String: AgentActivity] = [:]
     @ObservationIgnored private var source: DispatchSourceFileSystemObject?
@@ -111,7 +112,7 @@ final class AgentEventWatcher {
 
         let states = sessions.values
         activity = states.contains(.needsInput) ? .needsInput : states.contains(.working) ? .working : .idle
-        onEvent?(name)
+        onEvent?(name, event)
     }
 
     private func flashFinished() {

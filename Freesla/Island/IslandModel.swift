@@ -12,6 +12,7 @@ import SwiftUI
 enum IslandPage {
     case home
     case usage
+    case permission
 }
 
 /// Qué se ve en la franja inferior de la pantalla principal.
@@ -32,6 +33,7 @@ final class IslandModel {
     let bluetooth: BluetoothBatteryService
     let clipboard: ClipboardStore
     let timer: TimerService
+    let permission: PermissionService
 
     var notchSize = CGSize(width: 190, height: 32)
     /// false en monitores sin notch: ahí no hay cámara que tape el centro, así que mostramos la hora.
@@ -45,11 +47,13 @@ final class IslandModel {
     static let shoulderMax: CGFloat = 10
     static let homeSize = CGSize(width: 580, height: 232)
     static let usageSize = CGSize(width: 580, height: 330)
+    static let permissionSize = CGSize(width: 580, height: 250)
     /// Tamaño fijo del panel: cabe la isla más grande con margen para el rebote del spring.
     static let panelSize = CGSize(width: 580 + 2 * shoulderMax + 60, height: 330 + 40)
 
     init(nowPlaying: NowPlayingService, usage: ClaudeUsageService, stats: ClaudeLogStats,
-         agent: AgentEventWatcher, shelf: ShelfStore, battery: BatteryService, bluetooth: BluetoothBatteryService, clipboard: ClipboardStore, timer: TimerService) {
+         agent: AgentEventWatcher, shelf: ShelfStore, battery: BatteryService, bluetooth: BluetoothBatteryService, clipboard: ClipboardStore, timer: TimerService,
+         permission: PermissionService) {
         self.nowPlaying = nowPlaying
         self.usage = usage
         self.stats = stats
@@ -59,6 +63,7 @@ final class IslandModel {
         self.bluetooth = bluetooth
         self.clipboard = clipboard
         self.timer = timer
+        self.permission = permission
     }
 
     /// Ancho de cada "oreja" que asoma a los lados del notch cuando está contraída. Las dos miden lo mismo
@@ -68,7 +73,7 @@ final class IslandModel {
     /// quedan quietas) o el agente activo/terminando. Así la isla no se encoge ni se mueve al pausar.
     /// Sin reproductor, se encoge al tamaño del notch para no tapar el menú de las apps.
     var showsMusicEar: Bool { nowPlaying.info != nil }
-    var showsAgentEar: Bool { agent.activity != .idle || agent.justFinished }
+    var showsAgentEar: Bool { agent.activity != .idle || agent.justFinished || permission.current != nil }
     /// Temporizador en marcha, en pausa o recién terminado (si el usuario no lo ha desactivado en ajustes).
     var showsTimerEar: Bool { timer.isActive && UserDefaults.standard.value(Setting.showTimer) }
     var hasEars: Bool { showsMusicEar || showsAgentEar || showsTimerEar }
@@ -80,7 +85,15 @@ final class IslandModel {
     var collapsedSize: CGSize {
         return CGSize(width: notchSize.width + (hasEars ? earWidth * 2 : 0), height: notchSize.height)
     }
-    var expandedSize: CGSize { page == .home ? Self.homeSize : Self.usageSize }
+    /// Una petición de permiso pendiente manda sobre la página elegida; al contestarla se vuelve a ella.
+    var activePage: IslandPage { permission.current != nil ? .permission : page }
+    var expandedSize: CGSize {
+        switch activePage {
+        case .home: Self.homeSize
+        case .usage: Self.usageSize
+        case .permission: Self.permissionSize
+        }
+    }
     /// Tamaño del cuerpo de la isla (sin contar los hombros).
     var currentSize: CGSize { isExpanded ? expandedSize : collapsedSize }
 

@@ -20,9 +20,10 @@ struct IslandView: View {
 
             Group {
                 if model.isExpanded {
-                    switch model.page {
+                    switch model.activePage {
                     case .home: ExpandedHomeView()
                     case .usage: UsageDetailView()
+                    case .permission: PermissionView()
                     }
                 } else {
                     CollapsedIslandView()
@@ -50,7 +51,7 @@ struct IslandView: View {
         .environment(\.colorScheme, .dark)
         // Anima cualquier cambio de tamaño/página con un spring.
         .animation(.spring(response: 0.42, dampingFraction: 0.8), value: model.isExpanded)
-        .animation(.spring(response: 0.42, dampingFraction: 0.8), value: model.page)
+        .animation(.spring(response: 0.42, dampingFraction: 0.8), value: model.activePage)
         .animation(.spring(response: 0.42, dampingFraction: 0.8), value: model.collapsedSize)
         .animation(.spring(response: 0.42, dampingFraction: 0.8), value: model.shoulder)
     }

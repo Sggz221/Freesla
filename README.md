@@ -14,6 +14,17 @@ Native dynamic notch app for macbook
   necesita tu atención (punto naranja, que desaparece al contestar); clic para ver uso de 5 h y semanal, tokens por
   día, tokens de la sesión y tok/s.
 - **Estante**: suelta archivos en la isla (se expande sola al arrastrar) y sácalos arrastrando.
+- **Permisos de Claude Code desde la isla**: cuando Claude Code pide permiso, la isla se abre con el comando, archivo o
+  URL que quiere usar y cuatro botones: *Permitir*, *Permitir siempre* (solo si Claude Code sugiere una regla concreta;
+  nunca amplía permisos de forma genérica), *Denegar* y *En el terminal*. Se activa en Ajustes → *Contestar permisos
+  desde la isla*, que añade un hook `PermissionRequest` a `~/.claude/settings.json` (con copia en
+  `settings.json.freesla-backup`); reinicia las sesiones de Claude Code abiertas. Si Freesla no está abierto, no
+  contestas a tiempo (30 s por defecto) o eliges *En el terminal*, Claude Code pregunta en el terminal como siempre.
+  Las preguntas al usuario y la aprobación de planes (`AskUserQuestion`, `ExitPlanMode`) nunca se contestan desde aquí.
+  Limitaciones de Claude Code: en **auto mode** el clasificador decide solo y el hook no se ejecuta (solo verás peticiones
+  en modo normal/manual, o cuando auto mode no apruebe algo); en sesiones no interactivas (`claude -p`) no hay terminal
+  donde contestar, así que *En el terminal* equivale a no aprobar. Si contestas en el terminal mientras la isla espera,
+  la petición desaparece sola en cuanto Claude Code sigue adelante (necesita el hook `PostToolUse` de arriba).
 - **AirDrop**: junto al estante hay una zona de AirDrop. Suelta archivos en ella (o arrástralos desde el estante) y
   se abre el selector de AirDrop del sistema para que elijas el dispositivo; un clic envía todo el estante, y cada
   archivo del estante tiene "Enviar por AirDrop" en su menú contextual. macOS no permite elegir el destinatario por
@@ -47,7 +58,7 @@ Native dynamic notch app for macbook
 
 ### Opción 1: descargar el release
 
-1. Descarga `Freesla-0.3.0.zip` desde [Releases](https://github.com/Sggz221/Freesla/releases) y descomprímelo.
+1. Descarga `Freesla-0.4.0.zip` desde [Releases](https://github.com/Sggz221/Freesla/releases) y descomprímelo.
 2. Mueve `Freesla.app` a `/Applications` (necesario para que el inicio automático sea fiable).
 3. La app está firmada con un certificado de desarrollo, **no notarizada**, así que macOS la bloqueará la primera
    vez. Quita la cuarentena y ábrela:

@@ -22,7 +22,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         battery: BatteryService(),
         bluetooth: BluetoothBatteryService(),
         clipboard: ClipboardStore(),
-        timer: TimerService()
+        timer: TimerService(),
+        permission: PermissionService()
     )
 
     // Propiedades: viven mientras viva el AppDelegate. Swift usa ARC (Automatic Reference Counting):
@@ -74,8 +75,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         place(on: NSScreen.main ?? NSScreen.screens.first)
         panel.orderFrontRegardless() // mostrar sin activar la app ni robar el foco
 
-        model.agent.onEvent = { [weak self] event in
-            guard let self, event == "Stop" else { return }
+        model.agent.onEvent = { [weak self] name, event in
+            guard let self else { return }
+            model.permission.resolvedElsewhere(by: name, event: event)
+            guard name == "Stop" else { return }
             model.usage.refresh()
             model.stats.refresh()
         }
@@ -94,6 +97,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         model.bluetooth.start()
         model.clipboard.start()
+        model.permission.onRequest = { [weak self] _ in self?.openForPermission() }
+        model.permission.start()
+        ClaudeHookInstaller.writeScript(waitSeconds: UserDefaults.standard.value(Setting.permissionWaitSeconds))
         registerHotKey()
         // Cambios en la ventana de ajustes (p. ej. otro atajo): UserDefaults avisa con esta notificación.
         observers.append(NotificationCenter.default.addObserver(
@@ -161,6 +167,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pin(for: TimeInterval(UserDefaults.standard.value(Setting.autoOpenSeconds)))
     }
 
+    /// Llega un permiso de Claude Code: abre la isla y la deja abierta hasta que se conteste.
+    private func openForPermission() {
+        model.expand()
+        pin(for: nil)
+        if UserDefaults.standard.value(Setting.permissionSound) { NSSound(named: "Ping")?.play() }
+    }
+
     func showSettings() {
         if settingsWindow == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
@@ -226,7 +239,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             pinDeadline = nil
             // La isla ya no se expande con el hover: solo con clic (ver IslandView) o al soltar archivos.
         } else {
-            guard model.isExpanded, !model.isDropTargeted else { return }
+            // Mientras haya un permiso sin contestar, la isla no se cierra sola.
+            guard model.isExpanded, !model.isDropTargeted, model.permission.current == nil else { return }
             if pinnedOpen {
                 guard let pinDeadline, now >= pinDeadline else { return }
                 pinnedOpen = false

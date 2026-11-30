@@ -13,6 +13,10 @@ struct SettingsView: View {
     let model: IslandModel
 
     @State private var launchAtLogin = LoginItem.isEnabled
+    @State private var permissionsInstalled = ClaudeHookInstaller.isInstalled
+    @State private var permissionError: String?
+    @AppStorage(Setting.permissionWaitSeconds.name) private var permissionWait = Setting.permissionWaitSeconds.fallback
+    @AppStorage(Setting.permissionSound.name) private var permissionSound = Setting.permissionSound.fallback
 
     @AppStorage(Setting.showMacBattery.name) private var showMacBattery = Setting.showMacBattery.fallback
     @AppStorage(Setting.showBluetoothBattery.name) private var showBluetoothBattery = Setting.showBluetoothBattery.fallback
@@ -68,6 +72,32 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
+            Section("Permisos de Claude Code") {
+                Toggle("Contestar permisos desde la isla", isOn: $permissionsInstalled)
+                    .onChange(of: permissionsInstalled) { _, enabled in
+                        guard enabled != ClaudeHookInstaller.isInstalled else { return }
+                        do {
+                            if enabled { ClaudeHookInstaller.writeScript(waitSeconds: permissionWait) }
+                            try ClaudeHookInstaller.setInstalled(enabled)
+                            permissionError = nil
+                        } catch {
+                            permissionError = error.localizedDescription
+                            permissionsInstalled = ClaudeHookInstaller.isInstalled // no se pudo: volvemos al estado real
+                        }
+                    }
+                if let permissionError {
+                    Label(permissionError, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
+                Stepper("Esperar mi respuesta \(permissionWait) s", value: $permissionWait, in: 10...90, step: 5)
+                    .onChange(of: permissionWait) { _, seconds in ClaudeHookInstaller.writeWait(seconds: seconds) }
+                Toggle("Sonido al llegar un permiso", isOn: $permissionSound)
+                Text("Añade un hook «PermissionRequest» a ~/.claude/settings.json (con copia en settings.json.freesla-backup). Si no contestas a tiempo, o Freesla no está abierto, Claude Code te lo pregunta en el terminal como siempre. Reinicia las sesiones de Claude Code abiertas para que lo apliquen.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Portapapeles") {
                 Stepper("Guardar los últimos \(clipboardLimit) textos", value: $clipboardLimit, in: 5...30)
                 Button("Vaciar historial", role: .destructive) { model.clipboard.clear() }
@@ -85,7 +115,10 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 460, height: 620)
-        .onAppear { launchAtLogin = LoginItem.isEnabled }
+        .onAppear {
+            launchAtLogin = LoginItem.isEnabled
+            permissionsInstalled = ClaudeHookInstaller.isInstalled
+        }
     }
 }
 
