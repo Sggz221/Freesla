@@ -17,8 +17,8 @@ final class BatteryService {
     private(set) var isPluggedIn = false
 
     /// Umbral de "batería baja" (y el aviso más urgente).
-    static let lowThreshold = 20
-    static let criticalThreshold = 10
+    nonisolated static var lowThreshold: Int { UserDefaults.standard.value(Setting.lowBatteryThreshold) }
+    nonisolated static var criticalThreshold: Int { Setting.criticalBatteryThreshold }
 
     var hasBattery: Bool { percent != nil }
     var isLow: Bool { (percent ?? 100) <= Self.lowThreshold && !isPluggedIn }
@@ -70,6 +70,8 @@ final class BatteryService {
         let crossed = [Self.lowThreshold, Self.criticalThreshold].filter { percent <= $0 && !alerted.contains($0) }
         guard !crossed.isEmpty else { return }
         alerted.formUnion(crossed)
-        onLow?(percent)
+        if UserDefaults.standard.value(Setting.lowBatteryAutoOpen), UserDefaults.standard.value(Setting.showMacBattery) {
+            onLow?(percent)
+        }
     }
 }

@@ -11,14 +11,16 @@ import SwiftUI
 @main
 struct FreeslaApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var launchAtLogin = LoginItem.isEnabled
+    @AppStorage(Setting.hotKeyLabel.name) private var hotKeyLabel = Setting.hotKeyLabel.fallback
+    @AppStorage(Setting.hotKeyEnabled.name) private var hotKeyEnabled = Setting.hotKeyEnabled.fallback
     
     var body: some Scene {
         
         // "MenuBarIcon" es una imagen "template": macOS usa solo su silueta y la pinta en blanco o negro
         // según el modo claro/oscuro, así que basta una versión del logo.
         MenuBarExtra("Freesla", image: "MenuBarIcon") {
-            Button("Expandir / contraer isla  (\(AppDelegate.hotKeyLabel))", systemImage: "rectangle.expand.vertical") {
+            Button("Expandir / contraer isla" + (hotKeyEnabled ? "  (\(hotKeyLabel))" : ""), systemImage: "rectangle.expand.vertical") {
                 appDelegate.toggleIsland()
             }
             Button("Actualizar uso de Claude", systemImage: "arrow.clockwise") {
@@ -30,19 +32,13 @@ struct FreeslaApp: App {
             }
             Toggle("Abrir al iniciar sesión", isOn: $launchAtLogin)
                 .onChange(of: launchAtLogin) { _, enabled in
-                    do {
-                        if enabled {
-                            try SMAppService.mainApp.register()
-                            UserDefaults.standard.set(Bundle.main.bundleURL.path, forKey: "loginItemRegisteredPath")
-                        } else {
-                            try SMAppService.mainApp.unregister()
-                            UserDefaults.standard.removeObject(forKey: "loginItemRegisteredPath")
-                        }
-                    } catch {
-                        launchAtLogin = SMAppService.mainApp.status == .enabled // no se pudo: volvemos al estado real
-                    }
+                    launchAtLogin = LoginItem.set(enabled) // si macOS lo rechaza, volvemos al estado real
                 }
             Divider()
+            Button("Ajustes…", systemImage: "gearshape") {
+                appDelegate.showSettings()
+            }
+            .keyboardShortcut(",")
             // sender nil (null) porque no importa; atajo ⌘Q (solo con el menú abierto: la app es agent)
             Button("Salir", systemImage: "power") {
                 NSApp.terminate(nil)

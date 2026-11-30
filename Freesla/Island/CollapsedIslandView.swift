@@ -21,9 +21,14 @@ struct CollapsedIslandView: View {
 
     private var ears: some View {
         HStack(spacing: 0) {
-            ZStack {
+            // Oreja izquierda: barras de música y/o cuenta atrás del temporizador.
+            HStack(spacing: 6) {
                 if model.showsMusicEar, let info = model.nowPlaying.info {
                     MusicBarsView(isPlaying: info.isPlaying, height: 13)
+                        .transition(.scale.combined(with: .opacity))
+                }
+                if model.showsTimerEar {
+                    TimerEar()
                         .transition(.scale.combined(with: .opacity))
                 }
             }

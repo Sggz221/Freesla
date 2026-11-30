@@ -18,6 +18,7 @@ enum IslandPage {
 enum BottomTab {
     case shelf
     case clipboard
+    case timer
 }
 
 @Observable
@@ -30,6 +31,7 @@ final class IslandModel {
     let battery: BatteryService
     let bluetooth: BluetoothBatteryService
     let clipboard: ClipboardStore
+    let timer: TimerService
 
     var notchSize = CGSize(width: 190, height: 32)
     /// false en monitores sin notch: ahí no hay cámara que tape el centro, así que mostramos la hora.
@@ -47,7 +49,7 @@ final class IslandModel {
     static let panelSize = CGSize(width: 580 + 2 * shoulderMax + 60, height: 330 + 40)
 
     init(nowPlaying: NowPlayingService, usage: ClaudeUsageService, stats: ClaudeLogStats,
-         agent: AgentEventWatcher, shelf: ShelfStore, battery: BatteryService, bluetooth: BluetoothBatteryService, clipboard: ClipboardStore) {
+         agent: AgentEventWatcher, shelf: ShelfStore, battery: BatteryService, bluetooth: BluetoothBatteryService, clipboard: ClipboardStore, timer: TimerService) {
         self.nowPlaying = nowPlaying
         self.usage = usage
         self.stats = stats
@@ -56,16 +58,20 @@ final class IslandModel {
         self.battery = battery
         self.bluetooth = bluetooth
         self.clipboard = clipboard
+        self.timer = timer
     }
 
-    /// Ancho de cada "oreja" que asoma a los lados del notch cuando está contraída.
-    var earWidth: CGFloat { notchSize.height + 12 }
+    /// Ancho de cada "oreja" que asoma a los lados del notch cuando está contraída. Las dos miden lo mismo
+    /// para que el notch quede centrado; si hay música y temporizador a la vez, la izquierda necesita más.
+    var earWidth: CGFloat { notchSize.height + 12 + (showsMusicEar && showsTimerEar ? 22 : 0) }
     /// Solo hay "oreja" cuando hay algo que contar: un reproductor con canción (sonando o en pausa; las barras
     /// quedan quietas) o el agente activo/terminando. Así la isla no se encoge ni se mueve al pausar.
     /// Sin reproductor, se encoge al tamaño del notch para no tapar el menú de las apps.
     var showsMusicEar: Bool { nowPlaying.info != nil }
     var showsAgentEar: Bool { agent.activity != .idle || agent.justFinished }
-    var hasEars: Bool { showsMusicEar || showsAgentEar }
+    /// Temporizador en marcha, en pausa o recién terminado (si el usuario no lo ha desactivado en ajustes).
+    var showsTimerEar: Bool { timer.isActive && UserDefaults.standard.value(Setting.showTimer) }
+    var hasEars: Bool { showsMusicEar || showsAgentEar || showsTimerEar }
 
     /// Radio de los "hombros" de arriba. En un Mac con notch y sin orejas es 0: la isla mide exactamente
     /// lo mismo que el notch y queda oculta tras él, sin asomar por los lados.

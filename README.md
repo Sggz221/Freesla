@@ -14,10 +14,14 @@ Native dynamic notch app for macbook
   necesita tu atención (punto naranja, que desaparece al contestar); clic para ver uso de 5 h y semanal, tokens por
   día, tokens de la sesión y tok/s.
 - **Estante**: suelta archivos en la isla (se expande sola al arrastrar) y sácalos arrastrando.
+- **AirDrop**: junto al estante hay una zona de AirDrop. Suelta archivos en ella (o arrástralos desde el estante) y
+  se abre el selector de AirDrop del sistema para que elijas el dispositivo; un clic envía todo el estante, y cada
+  archivo del estante tiene "Enviar por AirDrop" en su menú contextual. macOS no permite elegir el destinatario por
+  código, por eso el selector es el del sistema.
 - **Portapapeles**: historial de los últimos 10 textos copiados, en la franja inferior (iconos a la izquierda para
   alternar con el estante). Clic en uno para volver a copiarlo. Solo vive en memoria y se ignoran las copias que
   marcan los gestores de contraseñas.
-- **Batería**: solo con la isla expandida. Al bajar del 20 % (y de nuevo del 10 %) sin cargador, la isla se abre
+- **Batería**: solo con la isla expandida. Al bajar del umbral (20 % por defecto, y de nuevo a la mitad) sin cargador, la isla se abre
   sola 10 s con el aviso en rojo.
 - **Batería de dispositivos Bluetooth**: junto a la del Mac, hasta dos dispositivos (los de menos carga) con icono
   y porcentaje; el tooltip da el nombre y, en AirPods, izquierdo/derecho/estuche. Lee tres fuentes: el servicio
@@ -25,7 +29,13 @@ Native dynamic notch app for macbook
   (teclados, ratones, mandos), `system_profiler` (AirPods) y, para **auriculares Nothing / CMF**, su protocolo
   propio por RFCOMM (el de la app Nothing X; abre el canal, pide la batería y lo cierra, así que no bloquea a
   Nothing X). Un dispositivo que no publique su batería por ninguna de ellas no aparece. También avisa (isla abierta 10 s) al bajar del 20 % y del 10 %.
-- **Atajo global ⌃⌥N**: expande o contrae la isla desde el teclado (se queda abierta hasta que repitas el atajo o
+- **Temporizador / pomodoro**: tercera pestaña de la franja inferior (icono del cronómetro). Presets de enfoque y
+  descanso, minutos personalizados, pausa, +1 min y cancelar. Con la isla contraída, la cuenta atrás aparece en la
+  oreja izquierda (junto a las barras de música si suena algo). Al terminar, la isla se abre sola con un sonido.
+- **Ajustes** (menú de la barra → *Ajustes…*, ⌘,): qué módulos se muestran, umbral de batería baja y cuánto tiempo
+  se queda abierta la isla en los avisos, tamaño del historial del portapapeles, duraciones del temporizador, abrir al
+  iniciar sesión y cambiar el atajo global.
+- **Atajo global** (por defecto ⌃⌥N, configurable): expande o contrae la isla desde el teclado (se queda abierta hasta que repitas el atajo o
   pases el ratón por encima y lo saques). También está en el menú de la barra.
 - **Icono en la barra de menús**: el logo de Freesla (imagen *template*, se tiñe sola en modo claro/oscuro). El menú
   permite actualizar el uso de Claude, vaciar el estante, abrir Freesla al iniciar sesión y salir.
@@ -37,7 +47,7 @@ Native dynamic notch app for macbook
 
 ### Opción 1: descargar el release
 
-1. Descarga `Freesla-0.2.0.zip` desde [Releases](https://github.com/Sggz221/Freesla/releases) y descomprímelo.
+1. Descarga `Freesla-0.3.0.zip` desde [Releases](https://github.com/Sggz221/Freesla/releases) y descomprímelo.
 2. Mueve `Freesla.app` a `/Applications` (necesario para que el inicio automático sea fiable).
 3. La app está firmada con un certificado de desarrollo, **no notarizada**, así que macOS la bloqueará la primera
    vez. Quita la cuarentena y ábrela:

@@ -9,6 +9,9 @@ import SwiftUI
 
 struct ExpandedHomeView: View {
     @Environment(IslandModel.self) private var model
+    @AppStorage(Setting.showClipboard.name) private var showClipboard = Setting.showClipboard.fallback
+    @AppStorage(Setting.showTimer.name) private var showTimer = Setting.showTimer.fallback
+    @AppStorage(Setting.showAirDrop.name) private var showAirDrop = Setting.showAirDrop.fallback
 
     var body: some View {
         VStack(spacing: 10) {
@@ -42,8 +45,13 @@ struct ExpandedHomeView: View {
             HStack(spacing: 8) {
                 BottomTabPicker()
                 switch model.bottomTab {
-                case .shelf: ShelfView()
-                case .clipboard: ClipboardView()
+                case .clipboard where showClipboard: ClipboardView()
+                case .timer where showTimer: TimerView()
+                default: // el estante, o la pestaña elegida si el usuario la desactivó en ajustes
+                    HStack(spacing: 8) {
+                        ShelfView()
+                        if showAirDrop { AirDropZone().frame(width: 78) }
+                    }
                 }
             }
             .frame(height: 64)
@@ -56,10 +64,11 @@ struct ExpandedHomeView: View {
 /// Batería: solo se ve con la isla expandida. Con poca carga (y sin cargador) se pone en rojo.
 struct BatteryLabel: View {
     @Environment(IslandModel.self) private var model
+    @AppStorage(Setting.showMacBattery.name) private var enabled = Setting.showMacBattery.fallback
 
     var body: some View {
         let battery = model.battery
-        if let percent = battery.percent {
+        if enabled, let percent = battery.percent {
             Label {
                 Text(battery.isLow ? "Batería baja · \(percent) %" : "\(percent) %")
                     .monospacedDigit()
@@ -87,9 +96,10 @@ struct BatteryLabel: View {
 /// Dispositivos Bluetooth con batería: icono + porcentaje. Caben dos; si hay más, los dos con menos carga.
 struct BluetoothBatteryLabels: View {
     @Environment(IslandModel.self) private var model
+    @AppStorage(Setting.showBluetoothBattery.name) private var enabled = Setting.showBluetoothBattery.fallback
 
     var body: some View {
-        let lowest = model.bluetooth.devices.sorted { $0.percent < $1.percent }.prefix(2)
+        let lowest = enabled ? model.bluetooth.devices.sorted { $0.percent < $1.percent }.prefix(2) : []
         ForEach(Array(lowest)) { device in
             Label {
                 Text("\(device.percent)%").monospacedDigit()
@@ -315,11 +325,14 @@ struct AgentCard: View {
 /// Dos iconos apilados a la izquierda para cambiar entre estante y portapapeles.
 struct BottomTabPicker: View {
     @Environment(IslandModel.self) private var model
+    @AppStorage(Setting.showClipboard.name) private var showClipboard = Setting.showClipboard.fallback
+    @AppStorage(Setting.showTimer.name) private var showTimer = Setting.showTimer.fallback
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 4) {
             tab(.shelf, systemImage: "tray.fill", help: "Estante")
-            tab(.clipboard, systemImage: "doc.on.clipboard.fill", help: "Portapapeles")
+            if showClipboard { tab(.clipboard, systemImage: "doc.on.clipboard.fill", help: "Portapapeles") }
+            if showTimer { tab(.timer, systemImage: "timer", help: "Temporizador") }
         }
         .frame(width: 26)
     }
@@ -330,8 +343,8 @@ struct BottomTabPicker: View {
             model.bottomTab = tab
         } label: {
             Image(systemName: systemImage)
-                .font(.system(size: 12))
-                .frame(width: 26, height: 29)
+                .font(.system(size: 11))
+                .frame(width: 26, height: 20)
                 .foregroundStyle(selected ? .white : .white.opacity(0.4))
                 .background(.white.opacity(selected ? 0.14 : 0), in: RoundedRectangle(cornerRadius: 8))
                 .contentShape(Rectangle())
@@ -415,6 +428,42 @@ struct ClipboardChip: View {
 
 // MARK: - Estante
 
+/// Zona de AirDrop: suelta archivos para enviarlos, o haz clic para enviar todo el estante.
+/// Los archivos que se sueltan aquí no se guardan en el estante (este destino tiene prioridad sobre el de la isla).
+struct AirDropZone: View {
+    @Environment(IslandModel.self) private var model
+    @State private var isTargeted = false
+
+    var body: some View {
+        let hasItems = !model.shelf.items.isEmpty
+        Button {
+            AirDropSender.send(model.shelf.items.map(\.url))
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: "airdrop").font(.system(size: 18))
+                Text("AirDrop").font(.system(size: 10, weight: .medium))
+            }
+            .foregroundStyle(.white.opacity(isTargeted || hasItems ? 0.95 : 0.55))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.white.opacity(isTargeted ? 0.18 : 0.06), in: RoundedRectangle(cornerRadius: 14))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14)
+                    .strokeBorder(.white.opacity(isTargeted ? 0.9 : 0.25), lineWidth: 1.2)
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+        .disabled(!hasItems && !isTargeted)
+        .help(hasItems ? "Enviar el estante por AirDrop" : "Suelta archivos aquí para enviarlos por AirDrop")
+        .dropDestination(for: URL.self) { urls, _ in
+            AirDropSender.send(urls)
+        } isTargeted: { targeted in
+            isTargeted = targeted
+            model.isDropTargeted = targeted // que la isla no se cierre mientras arrastras sobre esta zona
+        }
+    }
+}
+
 struct ShelfView: View {
     @Environment(IslandModel.self) private var model
 
@@ -479,6 +528,7 @@ struct ShelfItemView: View {
         .contextMenu {
             Button("Abrir") { NSWorkspace.shared.open(item.url) }
             Button("Mostrar en Finder") { NSWorkspace.shared.activateFileViewerSelecting([item.url]) }
+            Button("Enviar por AirDrop") { AirDropSender.send([item.url]) }
             Divider()
             Button("Quitar del estante") { model.shelf.remove(item) }
         }

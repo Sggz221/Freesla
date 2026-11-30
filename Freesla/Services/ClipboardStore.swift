@@ -28,7 +28,7 @@ final class ClipboardStore {
     /// Entrada recién copiada desde la isla (para mostrar un check unos instantes).
     private(set) var copiedID: UUID?
 
-    static let limit = 10
+    private var limit: Int { UserDefaults.standard.value(Setting.clipboardLimit) }
     private static let ignoredTypes: [NSPasteboard.PasteboardType] = [
         .init("org.nspasteboard.ConcealedType"),
         .init("org.nspasteboard.TransientType"),
@@ -48,10 +48,17 @@ final class ClipboardStore {
         poll()
     }
 
+    private func trim() {
+        if items.count > limit { items.removeLast(items.count - limit) }
+    }
+
     private func poll() {
+        trim() // por si el usuario bajó el límite en ajustes
         let pasteboard = NSPasteboard.general
         guard pasteboard.changeCount != lastChangeCount else { return }
         lastChangeCount = pasteboard.changeCount
+        // Con el portapapeles desactivado no se guarda nada (ni se mira lo copiado).
+        guard UserDefaults.standard.value(Setting.showClipboard) else { return }
 
         let types = pasteboard.types ?? []
         guard !types.contains(where: Self.ignoredTypes.contains),
@@ -64,7 +71,7 @@ final class ClipboardStore {
     private func insert(_ text: String) {
         items.removeAll { $0.text == text }
         items.insert(ClipboardEntry(text: text), at: 0)
-        if items.count > Self.limit { items.removeLast(items.count - Self.limit) }
+        trim()
     }
 
     /// Vuelve a copiar una entrada al portapapeles del sistema.

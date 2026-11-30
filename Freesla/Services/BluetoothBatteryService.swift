@@ -107,7 +107,8 @@ final class BluetoothBatteryService {
             let crossed = [BatteryService.lowThreshold, BatteryService.criticalThreshold]
                 .filter { device.percent <= $0 && !done.contains($0) }
             alerted[device.id] = done.union(crossed)
-            if !crossed.isEmpty { onLow?(device) }
+            if !crossed.isEmpty, UserDefaults.standard.value(Setting.lowBatteryAutoOpen),
+               UserDefaults.standard.value(Setting.showBluetoothBattery) { onLow?(device) }
         }
     }
 

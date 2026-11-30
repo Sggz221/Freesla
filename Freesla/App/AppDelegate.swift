@@ -21,11 +21,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         shelf: ShelfStore(),
         battery: BatteryService(),
         bluetooth: BluetoothBatteryService(),
-        clipboard: ClipboardStore()
+        clipboard: ClipboardStore(),
+        timer: TimerService()
     )
-
-    /// Atajo global para expandir/contraer la isla: ⌃⌥N (de "notch").
-    static let hotKeyLabel = "⌃⌥N"
 
     // Propiedades: viven mientras viva el AppDelegate. Swift usa ARC (Automatic Reference Counting):
     // cuando las referencias fuertes llegan a 0, el objeto se libera al instante.
@@ -35,6 +33,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var termSource: DispatchSourceSignal?
     private var collapseDeadline: Date?
     private var hotKey: GlobalHotKey?
+    private var hotKeyConfig: [Int] = [] // [activado, tecla, modificadores]: para re-registrar solo si cambia
+    private var settingsWindow: NSWindow?
     /// La isla se abrió sin el ratón (atajo o aviso de batería): no se cierra al estar el ratón fuera,
     /// solo cuando pasas el ratón por encima y lo sacas, repites el atajo o vence `pinDeadline`.
     private var pinnedOpen = false
@@ -83,24 +83,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.usage.start()
         model.stats.start()
         model.agent.start()
-        model.battery.onLow = { [weak self] _ in
-            guard let self else { return }
-            model.page = .home
-            model.expand()
-            pin(for: 10) // se muestra 10 s aunque no toques nada
-        }
+        model.battery.onLow = { [weak self] _ in self?.openForAlert() }
         model.battery.start()
-        model.bluetooth.onLow = { [weak self] _ in
+        model.bluetooth.onLow = { [weak self] _ in self?.openForAlert() }
+        model.timer.onFinish = { [weak self] _ in
             guard let self else { return }
-            model.page = .home
-            model.expand()
-            pin(for: 10)
+            model.bottomTab = .timer
+            openForAlert()
+            if UserDefaults.standard.value(Setting.timerSound) { NSSound(named: "Glass")?.play() }
         }
         model.bluetooth.start()
         model.clipboard.start()
-        hotKey = GlobalHotKey(keyCode: kVK_ANSI_N, modifiers: controlKey | optionKey) { [weak self] in
-            self?.toggleIsland()
-        }
+        registerHotKey()
+        // Cambios en la ventana de ajustes (p. ej. otro atajo): UserDefaults avisa con esta notificación.
+        observers.append(NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.registerHotKey() }
+        })
 
         // Salta cuando OTRA app pasa a ser la activa (clic en otra app, ⌘Tab...):
         // la isla se va a la pantalla donde está el ratón.
@@ -136,6 +136,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         model.nowPlaying.stop()
+    }
+
+    /// Registra el atajo según los ajustes. No hace nada si la configuración no ha cambiado.
+    private func registerHotKey() {
+        let defaults = UserDefaults.standard
+        let config = [defaults.value(Setting.hotKeyEnabled) ? 1 : 0, defaults.value(Setting.hotKeyCode), defaults.value(Setting.hotKeyModifiers)]
+        guard config != hotKeyConfig else { return }
+        hotKeyConfig = config
+
+        hotKey = nil // al liberarlo se desregistra el anterior
+        guard config[0] == 1 else {
+            defaults.set(false, forKey: Setting.hotKeyConflict.name)
+            return
+        }
+        hotKey = GlobalHotKey(keyCode: config[1], modifiers: config[2]) { [weak self] in self?.toggleIsland() }
+        defaults.set(hotKey == nil, forKey: Setting.hotKeyConflict.name) // nil = macOS lo rechazó
+    }
+
+    /// Abre la isla sola (batería baja, temporizador terminado) y la deja abierta unos segundos.
+    private func openForAlert() {
+        model.page = .home
+        model.expand()
+        pin(for: TimeInterval(UserDefaults.standard.value(Setting.autoOpenSeconds)))
+    }
+
+    func showSettings() {
+        if settingsWindow == nil {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
+            window.title = "Ajustes de Freesla"
+            window.styleMask = [.titled, .closable]
+            window.isReleasedWhenClosed = false // la memoria la gestiona ARC (esta propiedad la mantiene viva)
+            window.center()
+            settingsWindow = window
+        }
+        NSApp.activate() // la app es "agent" (sin Dock): hay que activarla a mano para que la ventana pase al frente
+        settingsWindow?.makeKeyAndOrderFront(nil)
     }
 
     /// Expande la isla (y la deja abierta) o la contrae. Lo usan el atajo global y el menú de la barra.
