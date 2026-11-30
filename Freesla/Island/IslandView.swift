@@ -40,7 +40,10 @@ struct IslandView: View {
             return !urls.isEmpty
         } isTargeted: { targeted in
             model.isDropTargeted = targeted
-            if targeted { model.expand() }
+            if targeted {
+                model.bottomTab = .shelf // al arrastrar un archivo, enseña el estante
+                model.expand()
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .foregroundStyle(.white)

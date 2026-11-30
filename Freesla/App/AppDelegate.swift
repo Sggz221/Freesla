@@ -8,6 +8,7 @@
 //
 
 import AppKit
+import Carbon.HIToolbox
 import ServiceManagement
 import SwiftUI
 
@@ -17,8 +18,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         usage: ClaudeUsageService(),
         stats: ClaudeLogStats(),
         agent: AgentEventWatcher(),
-        shelf: ShelfStore()
+        shelf: ShelfStore(),
+        battery: BatteryService(),
+        bluetooth: BluetoothBatteryService(),
+        clipboard: ClipboardStore()
     )
+
+    /// Atajo global para expandir/contraer la isla: ⌃⌥N (de "notch").
+    static let hotKeyLabel = "⌃⌥N"
 
     // Propiedades: viven mientras viva el AppDelegate. Swift usa ARC (Automatic Reference Counting):
     // cuando las referencias fuertes llegan a 0, el objeto se libera al instante.
@@ -27,6 +34,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var mouseTimer: Timer?
     private var termSource: DispatchSourceSignal?
     private var collapseDeadline: Date?
+    private var hotKey: GlobalHotKey?
+    /// La isla se abrió sin el ratón (atajo o aviso de batería): no se cierra al estar el ratón fuera,
+    /// solo cuando pasas el ratón por encima y lo sacas, repites el atajo o vence `pinDeadline`.
+    private var pinnedOpen = false
+    private var pinDeadline: Date?
 
     /// SMAppService no dice a qué ruta apunta el registro, así que guardamos la ruta con la que
     /// nos registramos. Si la app ahora corre desde otra (p. ej. se movió a /Applications) y el
@@ -71,6 +83,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.usage.start()
         model.stats.start()
         model.agent.start()
+        model.battery.onLow = { [weak self] _ in
+            guard let self else { return }
+            model.page = .home
+            model.expand()
+            pin(for: 10) // se muestra 10 s aunque no toques nada
+        }
+        model.battery.start()
+        model.bluetooth.onLow = { [weak self] _ in
+            guard let self else { return }
+            model.page = .home
+            model.expand()
+            pin(for: 10)
+        }
+        model.bluetooth.start()
+        model.clipboard.start()
+        hotKey = GlobalHotKey(keyCode: kVK_ANSI_N, modifiers: controlKey | optionKey) { [weak self] in
+            self?.toggleIsland()
+        }
 
         // Salta cuando OTRA app pasa a ser la activa (clic en otra app, ⌘Tab...):
         // la isla se va a la pantalla donde está el ratón.
@@ -108,6 +138,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.nowPlaying.stop()
     }
 
+    /// Expande la isla (y la deja abierta) o la contrae. Lo usan el atajo global y el menú de la barra.
+    func toggleIsland() {
+        if model.isExpanded {
+            model.collapse()
+            pinnedOpen = false
+            pinDeadline = nil
+        } else {
+            model.expand()
+            pin(for: nil)
+        }
+    }
+
+    private func pin(for seconds: TimeInterval?) {
+        pinnedOpen = true
+        pinDeadline = seconds.map { Date.now.addingTimeInterval($0) }
+        collapseDeadline = nil
+    }
+
     private func place(on screen: NSScreen?) {
         guard let screen, let panel else { return }
         model.notchSize = screen.notchSize
@@ -138,9 +186,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let now = Date.now
         if inside {
             collapseDeadline = nil
+            pinnedOpen = false // el ratón ya manda: al salir se cerrará como siempre
+            pinDeadline = nil
             // La isla ya no se expande con el hover: solo con clic (ver IslandView) o al soltar archivos.
         } else {
             guard model.isExpanded, !model.isDropTargeted else { return }
+            if pinnedOpen {
+                guard let pinDeadline, now >= pinDeadline else { return }
+                pinnedOpen = false
+                self.pinDeadline = nil
+            }
             if let collapseDeadline {
                 if now >= collapseDeadline {
                     model.collapse()

@@ -14,6 +14,12 @@ enum IslandPage {
     case usage
 }
 
+/// Qué se ve en la franja inferior de la pantalla principal.
+enum BottomTab {
+    case shelf
+    case clipboard
+}
+
 @Observable
 final class IslandModel {
     let nowPlaying: NowPlayingService
@@ -21,12 +27,16 @@ final class IslandModel {
     let stats: ClaudeLogStats
     let agent: AgentEventWatcher
     let shelf: ShelfStore
+    let battery: BatteryService
+    let bluetooth: BluetoothBatteryService
+    let clipboard: ClipboardStore
 
     var notchSize = CGSize(width: 190, height: 32)
     /// false en monitores sin notch: ahí no hay cámara que tape el centro, así que mostramos la hora.
     var hasNotch = true
     private(set) var isExpanded = false
     var page: IslandPage = .home
+    var bottomTab: BottomTab = .shelf
     var isDropTargeted = false
 
     /// Radio de los "hombros" cóncavos de arriba, que funden la isla con el borde de la pantalla.
@@ -37,19 +47,23 @@ final class IslandModel {
     static let panelSize = CGSize(width: 580 + 2 * shoulderMax + 60, height: 330 + 40)
 
     init(nowPlaying: NowPlayingService, usage: ClaudeUsageService, stats: ClaudeLogStats,
-         agent: AgentEventWatcher, shelf: ShelfStore) {
+         agent: AgentEventWatcher, shelf: ShelfStore, battery: BatteryService, bluetooth: BluetoothBatteryService, clipboard: ClipboardStore) {
         self.nowPlaying = nowPlaying
         self.usage = usage
         self.stats = stats
         self.agent = agent
         self.shelf = shelf
+        self.battery = battery
+        self.bluetooth = bluetooth
+        self.clipboard = clipboard
     }
 
     /// Ancho de cada "oreja" que asoma a los lados del notch cuando está contraída.
     var earWidth: CGFloat { notchSize.height + 12 }
-    /// Solo hay "oreja" cuando hay algo que contar: música sonando o el agente activo/terminando.
-    /// Si no, la isla se encoge al tamaño del notch para no tapar el menú de las apps.
-    var showsMusicEar: Bool { nowPlaying.info?.isPlaying == true }
+    /// Solo hay "oreja" cuando hay algo que contar: un reproductor con canción (sonando o en pausa; las barras
+    /// quedan quietas) o el agente activo/terminando. Así la isla no se encoge ni se mueve al pausar.
+    /// Sin reproductor, se encoge al tamaño del notch para no tapar el menú de las apps.
+    var showsMusicEar: Bool { nowPlaying.info != nil }
     var showsAgentEar: Bool { agent.activity != .idle || agent.justFinished }
     var hasEars: Bool { showsMusicEar || showsAgentEar }
 
@@ -67,6 +81,7 @@ final class IslandModel {
     func expand() {
         guard !isExpanded else { return }
         isExpanded = true
+        bluetooth.refresh() // niveles al día justo al abrir
     }
 
     func collapse() {

@@ -18,6 +18,9 @@ struct FreeslaApp: App {
         // "MenuBarIcon" es una imagen "template": macOS usa solo su silueta y la pinta en blanco o negro
         // según el modo claro/oscuro, así que basta una versión del logo.
         MenuBarExtra("Freesla", image: "MenuBarIcon") {
+            Button("Expandir / contraer isla  (\(AppDelegate.hotKeyLabel))", systemImage: "rectangle.expand.vertical") {
+                appDelegate.toggleIsland()
+            }
             Button("Actualizar uso de Claude", systemImage: "arrow.clockwise") {
                 appDelegate.model.usage.refresh(force: true)
                 appDelegate.model.stats.refresh()

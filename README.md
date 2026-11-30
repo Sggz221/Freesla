@@ -9,11 +9,24 @@ Native dynamic notch app for macbook
   los lados ni tapa el menú de las apps). Solo se ensancha con "orejas" cuando suena música o el agente está
   trabajando/terminando.
 - **Monitores sin notch**: la hora del sistema (formato 12/24 h de macOS) va centrada en la isla.
-- **Música** (TIDAL o cualquier reproductor): barras animadas en el notch, carátula, progreso, pausa/siguiente/reiniciar.
+- **Música** (TIDAL o cualquier reproductor): barras animadas en el notch (quietas si está en pausa; la oreja solo desaparece cuando no hay reproductor), carátula, progreso, pausa/siguiente/reiniciar.
 - **Agente (Claude Code)**: logo con anillo del % de la ventana de 5 h; aviso al terminar cada tarea y cuando
   necesita tu atención (punto naranja, que desaparece al contestar); clic para ver uso de 5 h y semanal, tokens por
   día, tokens de la sesión y tok/s.
 - **Estante**: suelta archivos en la isla (se expande sola al arrastrar) y sácalos arrastrando.
+- **Portapapeles**: historial de los últimos 10 textos copiados, en la franja inferior (iconos a la izquierda para
+  alternar con el estante). Clic en uno para volver a copiarlo. Solo vive en memoria y se ignoran las copias que
+  marcan los gestores de contraseñas.
+- **Batería**: solo con la isla expandida. Al bajar del 20 % (y de nuevo del 10 %) sin cargador, la isla se abre
+  sola 10 s con el aviso en rojo.
+- **Batería de dispositivos Bluetooth**: junto a la del Mac, hasta dos dispositivos (los de menos carga) con icono
+  y porcentaje; el tooltip da el nombre y, en AirPods, izquierdo/derecho/estuche. Lee tres fuentes: el servicio
+  estándar de batería BLE (CoreBluetooth: macOS pedirá permiso de Bluetooth la primera vez), el registro de IOKit
+  (teclados, ratones, mandos), `system_profiler` (AirPods) y, para **auriculares Nothing / CMF**, su protocolo
+  propio por RFCOMM (el de la app Nothing X; abre el canal, pide la batería y lo cierra, así que no bloquea a
+  Nothing X). Un dispositivo que no publique su batería por ninguna de ellas no aparece. También avisa (isla abierta 10 s) al bajar del 20 % y del 10 %.
+- **Atajo global ⌃⌥N**: expande o contrae la isla desde el teclado (se queda abierta hasta que repitas el atajo o
+  pases el ratón por encima y lo saques). También está en el menú de la barra.
 - **Icono en la barra de menús**: el logo de Freesla (imagen *template*, se tiñe sola en modo claro/oscuro). El menú
   permite actualizar el uso de Claude, vaciar el estante, abrir Freesla al iniciar sesión y salir.
   Para que el inicio automático sea fiable, instala la app en `/Applications` y actívalo desde ahí.
@@ -24,7 +37,7 @@ Native dynamic notch app for macbook
 
 ### Opción 1: descargar el release
 
-1. Descarga `Freesla-0.1.0.zip` desde [Releases](https://github.com/Sggz221/Freesla/releases) y descomprímelo.
+1. Descarga `Freesla-0.2.0.zip` desde [Releases](https://github.com/Sggz221/Freesla/releases) y descomprímelo.
 2. Mueve `Freesla.app` a `/Applications` (necesario para que el inicio automático sea fiable).
 3. La app está firmada con un certificado de desarrollo, **no notarizada**, así que macOS la bloqueará la primera
    vez. Quita la cuarentena y ábrela:
@@ -84,3 +97,9 @@ Freesla/
   Services/   música, uso de Claude, eventos del agente, estante
 Design/       logos originales (blanco y negro)
 ```
+
+## Créditos
+
+- El protocolo RFCOMM de Nothing / CMF se ha reimplementado a partir de la documentación de ingeniería inversa de
+  [BudsLink](https://github.com/maniacx/BudsLink), [ear-web](https://github.com/radiance-project/ear-web) y
+  [earctl](https://github.com/DaanHessen/earctl).

@@ -13,10 +13,15 @@ struct ExpandedHomeView: View {
     var body: some View {
         VStack(spacing: 10) {
             // Fila a la altura del notch: el centro queda libre porque el notch lo tapa.
-            HStack {
-                Text(model.nowPlaying.info?.playerName ?? "Freesla")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                BatteryLabel()
+                if !model.battery.isLow { BluetoothBatteryLabels() }
+                if !model.battery.isLow && model.bluetooth.devices.isEmpty {
+                    Text(model.nowPlaying.info?.playerName ?? "Freesla")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
                 Spacer(minLength: model.notchSize.width + 24)
                 AgentStatusText()
                     .font(.system(size: 11, weight: .semibold))
@@ -34,11 +39,79 @@ struct ExpandedHomeView: View {
             }
             .frame(height: 84)
 
-            ShelfView()
-                .frame(height: 64)
+            HStack(spacing: 8) {
+                BottomTabPicker()
+                switch model.bottomTab {
+                case .shelf: ShelfView()
+                case .clipboard: ClipboardView()
+                }
+            }
+            .frame(height: 64)
         }
         .padding(.horizontal, 18)
         .padding(.bottom, 12)
+    }
+}
+
+/// Batería: solo se ve con la isla expandida. Con poca carga (y sin cargador) se pone en rojo.
+struct BatteryLabel: View {
+    @Environment(IslandModel.self) private var model
+
+    var body: some View {
+        let battery = model.battery
+        if let percent = battery.percent {
+            Label {
+                Text(battery.isLow ? "Batería baja · \(percent) %" : "\(percent) %")
+                    .monospacedDigit()
+            } icon: {
+                Image(systemName: symbol(percent: percent, charging: battery.isCharging))
+            }
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(battery.isLow ? Color.red : battery.isCharging ? Color.green : Color.secondary)
+            .lineLimit(1)
+        }
+    }
+
+    private func symbol(percent: Int, charging: Bool) -> String {
+        if charging { return "battery.100percent.bolt" }
+        switch percent {
+        case 88...: return "battery.100percent"
+        case 63...: return "battery.75percent"
+        case 38...: return "battery.50percent"
+        case 13...: return "battery.25percent"
+        default: return "battery.0percent"
+        }
+    }
+}
+
+/// Dispositivos Bluetooth con batería: icono + porcentaje. Caben dos; si hay más, los dos con menos carga.
+struct BluetoothBatteryLabels: View {
+    @Environment(IslandModel.self) private var model
+
+    var body: some View {
+        let lowest = model.bluetooth.devices.sorted { $0.percent < $1.percent }.prefix(2)
+        ForEach(Array(lowest)) { device in
+            Label {
+                Text("\(device.percent)%").monospacedDigit()
+            } icon: {
+                Image(systemName: device.symbol)
+            }
+            .labelStyle(CompactLabelStyle())
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(device.isLow ? Color.red : Color.secondary)
+            .lineLimit(1)
+            .help([device.name, device.detail].compactMap { $0 }.joined(separator: " · "))
+        }
+    }
+}
+
+/// Icono y texto pegados (el estilo por defecto de `Label` deja más aire).
+struct CompactLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 3) {
+            configuration.icon
+            configuration.title
+        }
     }
 }
 
@@ -234,6 +307,109 @@ struct AgentCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Franja inferior: estante / portapapeles
+
+/// Dos iconos apilados a la izquierda para cambiar entre estante y portapapeles.
+struct BottomTabPicker: View {
+    @Environment(IslandModel.self) private var model
+
+    var body: some View {
+        VStack(spacing: 6) {
+            tab(.shelf, systemImage: "tray.fill", help: "Estante")
+            tab(.clipboard, systemImage: "doc.on.clipboard.fill", help: "Portapapeles")
+        }
+        .frame(width: 26)
+    }
+
+    private func tab(_ tab: BottomTab, systemImage: String, help: String) -> some View {
+        let selected = model.bottomTab == tab
+        return Button {
+            model.bottomTab = tab
+        } label: {
+            Image(systemName: systemImage)
+                .font(.system(size: 12))
+                .frame(width: 26, height: 29)
+                .foregroundStyle(selected ? .white : .white.opacity(0.4))
+                .background(.white.opacity(selected ? 0.14 : 0), in: RoundedRectangle(cornerRadius: 8))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+    }
+}
+
+struct ClipboardView: View {
+    @Environment(IslandModel.self) private var model
+
+    var body: some View {
+        let clipboard = model.clipboard
+        ZStack {
+            RoundedRectangle(cornerRadius: 14)
+                .strokeBorder(style: StrokeStyle(lineWidth: 1.2, dash: clipboard.items.isEmpty ? [5, 4] : []))
+                .foregroundStyle(.white.opacity(0.25))
+
+            if clipboard.items.isEmpty {
+                Label("Lo que copies aparecerá aquí", systemImage: "doc.on.clipboard")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.8))
+            } else {
+                HStack(spacing: 0) {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(clipboard.items) { entry in
+                                ClipboardChip(entry: entry, copied: clipboard.copiedID == entry.id)
+                            }
+                        }
+                        .padding(.horizontal, 10)
+                    }
+                    Button {
+                        clipboard.clear()
+                    } label: {
+                        Image(systemName: "trash")
+                            .font(.system(size: 12))
+                            .frame(width: 32, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Vaciar historial")
+                }
+            }
+        }
+    }
+}
+
+/// Un elemento del historial: al hacer clic vuelve a quedar copiado.
+struct ClipboardChip: View {
+    @Environment(IslandModel.self) private var model
+    let entry: ClipboardEntry
+    let copied: Bool
+
+    var body: some View {
+        Button {
+            model.clipboard.copy(entry)
+        } label: {
+            Text(entry.preview)
+                .font(.system(size: 10))
+                .lineLimit(3)
+                .multilineTextAlignment(.leading)
+                .frame(width: 118, height: 44, alignment: .topLeading)
+                .padding(6)
+                .background(.white.opacity(0.1), in: RoundedRectangle(cornerRadius: 9))
+                .overlay {
+                    if copied {
+                        RoundedRectangle(cornerRadius: 9).fill(.black.opacity(0.7))
+                        Label("Copiado", systemImage: "checkmark.circle.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.green)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(entry.text.prefix(300).description)
     }
 }
 
