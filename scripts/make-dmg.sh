@@ -32,6 +32,7 @@ rm -f "$OUT"
 # de Automatización para la terminal. Iconos centrados en (180,175) y (480,175), como la flecha del fondo.
 create-dmg \
   --volname "Freesla $VERSION" \
+  --volicon "$APP/Contents/Resources/AppIcon.icns" \
   --background "$STAGE/background.png" \
   --window-pos 200 120 --window-size 660 400 \
   --icon-size 112 --text-size 13 \
