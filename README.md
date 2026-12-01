@@ -4,15 +4,26 @@ Native dynamic notch app for macbook
 ## Qué hace
 
 - **Isla sobre el notch**: se expande con un spring **al hacer clic** (el hover no la abre) y se contrae al sacar el
-  ratón. Negra (#000000, como el notch físico), y en el 25 % inferior se funde en el cristal del sistema (`glassEffect`).
+  ratón. Negra (#000000, como el notch físico); expandida, una franja fina en el borde inferior se funde en el cristal
+  del sistema (`glassEffect`, tintado para no dificultar la lectura; se puede apagar en ajustes) y un reflejo fino
+  marca el contorno. El **candado** de la esquina superior derecha la deja abierta aunque saques el ratón.
+- **Categorías**: la isla expandida se organiza en *Música*, *Archivos*, *Herramientas*, *Sistema* y *Agentes*, con
+  una barra de iconos a la izquierda para cambiar entre ellas. Recuerda la última elegida, y salta sola a la que toca
+  al arrastrar un archivo (Archivos) o al terminar el temporizador (Herramientas).
 - **Tamaño del notch**: sin nada que mostrar, la isla contraída mide exactamente lo mismo que el notch (no asoma por
   los lados ni tapa el menú de las apps). Solo se ensancha con "orejas" cuando suena música o el agente está
   trabajando/terminando.
 - **Monitores sin notch**: la hora del sistema (formato 12/24 h de macOS) va centrada en la isla.
-- **Música** (TIDAL o cualquier reproductor): barras animadas en el notch (quietas si está en pausa; la oreja solo desaparece cuando no hay reproductor), carátula, progreso, pausa/siguiente/reiniciar.
+- **Música** (TIDAL o cualquier reproductor): carátula en miniatura y barras animadas en el notch (quietas si está en
+  pausa; la oreja solo desaparece cuando no hay reproductor). En la categoría *Música*: carátula grande, barra de
+  progreso en la que puedes hacer clic o arrastrar para saltar, ±10 s, pausa, siguiente y reiniciar (doble clic:
+  canción anterior).
 - **Agente (Claude Code)**: logo con anillo del % de la ventana de 5 h; aviso al terminar cada tarea y cuando
-  necesita tu atención (punto naranja, que desaparece al contestar); clic para ver uso de 5 h y semanal, tokens por
-  día, tokens de la sesión y tok/s.
+  necesita tu atención (punto naranja, que desaparece al contestar); la categoría *Agentes* muestra el uso de 5 h y
+  semanal, tokens por día, tokens de la sesión y tok/s.
+- **Sistema**: gráficas en tiempo real (líneas con degradado, último minuto) de CPU, GPU, memoria y red, más chip,
+  núcleos, RAM, versión de macOS y tiempo encendido. Mide cada segundo con la isla abierta y cada 5 s cerrada (para
+  que al abrir ya haya historial); se puede apagar en ajustes y entonces no mide nada.
 - **Estante**: suelta archivos en la isla (se expande sola al arrastrar) y sácalos arrastrando.
 - **Permisos de Claude Code desde la isla**: cuando Claude Code pide permiso, la isla se abre con el comando, archivo o
   URL que quiere usar y cuatro botones: *Permitir*, *Permitir siempre* (solo si Claude Code sugiere una regla concreta;
@@ -29,8 +40,8 @@ Native dynamic notch app for macbook
   se abre el selector de AirDrop del sistema para que elijas el dispositivo; un clic envía todo el estante, y cada
   archivo del estante tiene "Enviar por AirDrop" en su menú contextual. macOS no permite elegir el destinatario por
   código, por eso el selector es el del sistema.
-- **Portapapeles**: historial de los últimos 10 textos copiados, en la franja inferior (iconos a la izquierda para
-  alternar con el estante). Clic en uno para volver a copiarlo. Solo vive en memoria y se ignoran las copias que
+- **Portapapeles**: historial de los últimos 10 textos copiados, en una pestaña de la categoría *Archivos* (junto al
+  estante). Clic en uno para volver a copiarlo. Solo vive en memoria y se ignoran las copias que
   marcan los gestores de contraseñas.
 - **Batería**: solo con la isla expandida. Al bajar del umbral (20 % por defecto, y de nuevo a la mitad) sin cargador, la isla se abre
   sola 10 s con el aviso en rojo.
@@ -40,7 +51,7 @@ Native dynamic notch app for macbook
   (teclados, ratones, mandos), `system_profiler` (AirPods) y, para **auriculares Nothing / CMF**, su protocolo
   propio por RFCOMM (el de la app Nothing X; abre el canal, pide la batería y lo cierra, así que no bloquea a
   Nothing X). Un dispositivo que no publique su batería por ninguna de ellas no aparece. También avisa (isla abierta 10 s) al bajar del 20 % y del 10 %.
-- **Temporizador / pomodoro**: tercera pestaña de la franja inferior (icono del cronómetro). Presets de enfoque y
+- **Temporizador / pomodoro**: en la categoría *Herramientas*. Presets de enfoque y
   descanso, minutos personalizados, pausa, +1 min y cancelar. Con la isla contraída, la cuenta atrás aparece en la
   oreja izquierda (junto a las barras de música si suena algo). Al terminar, la isla se abre sola con un sonido.
 - **Ajustes** (menú de la barra → *Ajustes…*, ⌘,): qué módulos se muestran, umbral de batería baja y cuánto tiempo
@@ -58,7 +69,7 @@ Native dynamic notch app for macbook
 
 ### Opción 1: descargar el release
 
-1. Descarga `Freesla-0.4.0.dmg` desde [Releases](https://github.com/Sggz221/Freesla/releases) y ábrelo.
+1. Descarga `Freesla-0.5.0.dmg` desde [Releases](https://github.com/Sggz221/Freesla/releases) y ábrelo.
 2. Arrastra `Freesla` a la carpeta `Applications` de la ventana (necesario para que el inicio automático sea fiable).
 3. La app está firmada con un certificado de desarrollo, **no notarizada**, así que macOS la bloqueará la primera
    vez. Quita la cuarentena y ábrela:
@@ -116,9 +127,10 @@ Desactiva *Abrir al iniciar sesión*, sal de la app, borra `/Applications/Freesl
 ```
 Freesla/
   App/        punto de entrada y AppDelegate (crea servicios y panel, detecta el ratón)
-  Island/     vistas SwiftUI de la isla
+  Island/     vistas SwiftUI de la isla (Categories/: una vista por categoría de la isla expandida)
   Panel/      NotchPanel (ventana flotante sobre el notch) y utilidades de pantalla
-  Services/   música, uso de Claude, eventos del agente, estante
+  Services/   música, uso de Claude, eventos del agente, estante, monitor del sistema…
+scripts/      icono de la app, fondo e instalador .dmg
 Design/       logos originales (blanco y negro)
 ```
 

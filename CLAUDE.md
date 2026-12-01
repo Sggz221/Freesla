@@ -1,0 +1,42 @@
+# Freesla
+
+App de macOS (Swift/SwiftUI) que convierte el notch en una "isla dinámica". Código y comentarios en español.
+El usuario viene de .NET/C# y está aprendiendo Swift: al implementar, explica brevemente lo importante.
+
+- Proyecto: `Freesla.xcodeproj` con carpeta sincronizada (`Freesla/`): los archivos nuevos entran solos en el target,
+  no hay que tocar el proyecto.
+- Aislamiento por defecto `MainActor` (`SWIFT_DEFAULT_ACTOR_ISOLATION`).
+- Compilar para comprobar: `xcodebuild -scheme Freesla -configuration Debug build`
+  (los avisos de SourceKit tipo "Cannot find X in scope" suelen ser del indexado; manda el resultado del build).
+- Isla expandida = categorías (`Island/IslandCategory.swift`, vistas en `Island/Categories/`). Funciones nuevas van
+  dentro de una categoría existente; no crear una categoría por función.
+
+## Cómo hacer una release
+
+Versionado `0.x.0` (pre-lanzamiento): se sube el minor en cada release con novedades.
+
+1. **Versión**: cambiar `MARKETING_VERSION` en `Freesla.xcodeproj/project.xcproj` (p. ej. `0.5.0` → `0.6.0`).
+   `CURRENT_PROJECT_VERSION` se deja en `1`.
+2. **README**: actualizar el nombre del `.dmg` en *Instalación → Opción 1* (`Freesla-<versión>.dmg`) y la sección
+   *Qué hace* si cambió algo visible.
+3. **Commit y push** de la versión y el README a `main`:
+   `git commit -m "Release <versión>"` y `git push origin main`.
+4. **Instalador**: `./scripts/make-dmg.sh` compila en Release y deja `build/Freesla-<versión>.dmg`
+   (toma la versión del `Info.plist` de la app compilada).
+   - Requiere `brew install create-dmg`.
+   - Usa Finder por AppleScript para colocar iconos y fondo: necesita sesión gráfica y que la terminal tenga permiso
+     de Automatización (la primera vez macOS lo pide). Mientras corre se abre y cierra una ventana de Finder.
+   - El fondo lo genera `scripts/make-dmg-background.swift` en cada ejecución.
+   - Comprobar el resultado: `hdiutil verify build/Freesla-<versión>.dmg`.
+5. **Tag y release en GitHub** (pre-release, notas en español, el `.dmg` como asset):
+   ```sh
+   git tag -a v<versión> -m "Freesla <versión>"
+   git push origin v<versión>
+   gh release create v<versión> build/Freesla-<versión>.dmg --prerelease \
+     --title "Freesla <versión> (pre-lanzamiento)" --notes-file <notas.md>
+   ```
+   Formato de las notas (ver releases anteriores con `gh release view v0.4.0`): "Novedades:" con una viñeta por
+   funcionalidad (**nombre en negrita**: qué hace y dónde se activa), y al final la nota de que la app no está
+   notarizada: tras moverla a /Applications ejecutar `xattr -dr com.apple.quarantine /Applications/Freesla.app`.
+
+La app se firma con el certificado de desarrollo del equipo (firma automática de Xcode) y **no** se notariza.
