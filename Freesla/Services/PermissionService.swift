@@ -2,9 +2,10 @@
 //  PermissionService.swift
 //  Freesla
 //
-//  Peticiones de permiso de Claude Code. El hook (ver ClaudeHookInstaller) deja cada petición como un JSON en
-//  `permission-requests/` y espera; aquí las leemos, las mostramos en la isla y, al decidir, escribimos la
-//  respuesta en `permission-responses/` con el formato que Claude Code espera de un hook `PermissionRequest`.
+//  Peticiones de permiso de los agentes de código. El hook (ver AgentHookInstaller) deja cada petición como un JSON
+//  en `permission-requests/` y espera; aquí las leemos, las mostramos en la isla y, al decidir, escribimos la
+//  respuesta en `permission-responses/` con el formato de un hook `PermissionRequest`, que es el mismo en
+//  Claude Code y en Codex.
 //
 
 import Foundation
@@ -12,6 +13,8 @@ import Foundation
 nonisolated struct PermissionRequest: Identifiable, Equatable, Sendable {
     /// Nombre del archivo de la petición (sin extensión): también nombra el de la respuesta.
     let id: String
+    /// Agente que pide el permiso (va delante del nombre del archivo).
+    let kind: AgentKind
     let sessionID: String?
     let project: String?
     let toolName: String
@@ -22,6 +25,7 @@ nonisolated struct PermissionRequest: Identifiable, Equatable, Sendable {
     /// La entrada de la herramienta en forma canónica: así reconocemos el `PostToolUse` de esta misma llamada.
     let inputFingerprint: String
     /// Regla que "Permitir siempre" añadiría (p. ej. "Bash(npm test)"), si Claude Code sugirió una.
+    /// Codex no manda sugerencias (no admite "Permitir siempre"), así que para él siempre es nil.
     let alwaysRule: String?
     /// Las sugerencias `addRules` tal cual llegaron, para devolverlas como `updatedPermissions`.
     let alwaysUpdates: Data?
@@ -32,6 +36,7 @@ nonisolated struct PermissionRequest: Identifiable, Equatable, Sendable {
         let input = object["tool_input"] as? [String: Any] ?? [:]
 
         self.id = id
+        kind = AgentKind.from(fileName: id)
         sessionID = object["session_id"] as? String
         inputFingerprint = Self.fingerprint(of: input)
         toolName = tool
@@ -61,12 +66,18 @@ nonisolated struct PermissionRequest: Identifiable, Equatable, Sendable {
     }
 
     private static func describe(tool: String, input: [String: Any]) -> (symbol: String, primary: String, secondary: String?) {
-        func string(_ key: String) -> String? { (input[key] as? String).flatMap { $0.isEmpty ? nil : $0 } }
+        // Codex a veces pasa el comando como lista de argumentos (["git", "push"]): la unimos con espacios.
+        func string(_ key: String) -> String? {
+            let value = (input[key] as? String) ?? (input[key] as? [String])?.joined(separator: " ")
+            return value.flatMap { $0.isEmpty ? nil : $0 }
+        }
         func path(_ key: String) -> String? { string(key).map { ($0 as NSString).abbreviatingWithTildeInPath } }
 
         switch tool {
-        case "Bash":
-            return ("terminal", string("command") ?? "—", string("description"))
+        case "Bash", "shell", "local_shell", "exec_command": // los tres últimos, nombres de Codex
+            return ("terminal", string("command") ?? string("cmd") ?? "—", string("description") ?? string("justification"))
+        case "apply_patch": // Codex: edita archivos con un parche
+            return ("pencil", "Aplicar cambios a archivos", (string("input") ?? string("patch")).map { String($0.prefix(160)) })
         case "Write":
             return ("doc.badge.plus", path("file_path") ?? "—", string("content").map { String($0.prefix(160)) })
         case "Edit", "MultiEdit", "NotebookEdit":

@@ -15,8 +15,8 @@ import SwiftUI
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = IslandModel(
         nowPlaying: NowPlayingService(),
-        usage: ClaudeUsageService(),
-        stats: ClaudeLogStats(),
+        claude: ClaudeProvider(),
+        codex: CodexProvider(),
         agent: AgentEventWatcher(),
         shelf: ShelfStore(),
         battery: BatteryService(),
@@ -76,16 +76,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         place(on: NSScreen.main ?? NSScreen.screens.first)
         panel.orderFrontRegardless() // mostrar sin activar la app ni robar el foco
 
-        model.agent.onEvent = { [weak self] name, event in
+        model.agent.onEvent = { [weak self] kind, name, event in
             guard let self else { return }
             model.permission.resolvedElsewhere(by: name, event: event)
             guard name == "Stop" else { return }
-            model.usage.refresh()
-            model.stats.refresh()
+            model.provider(kind).refreshUsage(force: false)
         }
         model.nowPlaying.start()
-        model.usage.start()
-        model.stats.start()
+        model.claude.start()
+        model.codex.start()
         model.agent.start()
         model.battery.onLow = { [weak self] _ in self?.openForAlert() }
         model.battery.start()
@@ -100,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.clipboard.start()
         model.permission.onRequest = { [weak self] _ in self?.openForPermission() }
         model.permission.start()
-        ClaudeHookInstaller.writeScript(waitSeconds: UserDefaults.standard.value(Setting.permissionWaitSeconds))
+        AgentHookInstaller.writeScripts(waitSeconds: UserDefaults.standard.value(Setting.permissionWaitSeconds))
         registerHotKey()
         updateSystemMonitor()
         // Cambios en la ventana de ajustes (p. ej. otro atajo): UserDefaults avisa con esta notificación.

@@ -226,7 +226,7 @@ struct CompactLabelStyle: LabelStyle {
     }
 }
 
-/// Texto de estado del agente para la fila superior.
+/// Texto de estado de los agentes para la fila superior: el de la sesión más urgente (y cuántas más hay en marcha).
 struct AgentStatusText: View {
     @Environment(IslandModel.self) private var model
 
@@ -239,13 +239,13 @@ struct AgentStatusText: View {
                 switch agent.activity {
                 case .working:
                     Label {
-                        Text("Trabajando · \(agent.project ?? "")")
+                        Text("Trabajando · \(agent.project ?? "")" + others)
                     } icon: {
-                        Image("ClaudeLogo").resizable().scaledToFit().frame(width: 12, height: 12)
+                        AgentLogoImage(kind: agent.primaryKind).frame(width: 12, height: 12)
                     }
-                    .foregroundStyle(Color.agent)
+                    .foregroundStyle(agent.primaryKind.color)
                 case .needsInput:
-                    Label("Necesita tu atención", systemImage: "exclamationmark.circle.fill").foregroundStyle(.orange)
+                    Label("Necesita tu atención" + others, systemImage: "exclamationmark.circle.fill").foregroundStyle(.orange)
                 case .idle:
                     if let finished = agent.lastFinishedAt {
                         Text("Última tarea \(finished, format: .relative(presentation: .named))")
@@ -257,5 +257,11 @@ struct AgentStatusText: View {
             }
         }
         .lineLimit(1)
+    }
+
+    /// " +2" si hay más sesiones en marcha aparte de la que se muestra.
+    private var others: String {
+        let extra = model.agent.activeCount - 1
+        return extra > 0 ? " +\(extra)" : ""
     }
 }

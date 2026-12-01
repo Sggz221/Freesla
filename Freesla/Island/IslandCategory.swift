@@ -54,7 +54,7 @@ enum IslandCategory: String, CaseIterable, Identifiable {
         case .media: 120
         case .files, .tools: 116
         case .system: 196
-        case .agents: 276
+        case .agents: 300 // pestañas + tarjetas + gráfico
         }
     }
 

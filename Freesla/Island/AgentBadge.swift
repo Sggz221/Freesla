@@ -2,15 +2,18 @@
 //  AgentBadge.swift
 //  Freesla
 //
-//  Logo del agente rodeado de un anillo con el % usado de la ventana de 5 h.
-//  El logo de Claude es un SVG vectorial en Assets.xcassets (ClaudeLogo), en su color original.
+//  Logo del agente rodeado de un anillo con el % usado de su ventana de 5 h. Con varios agentes, se muestra el
+//  de la sesión que manda (la más urgente) o, si no hay ninguna en marcha, el último que dio señales.
+//  El logo de Claude es un SVG vectorial en Assets.xcassets (ClaudeLogo), en su color original. Para Codex usamos
+//  un símbolo del sistema (no incluimos logos de terceros que no tengamos).
 //
 
 import SwiftUI
 
 extension Color {
-    /// Coral, el tono que usamos para el agente.
+    /// Coral, el tono que usamos para el agente (y para Claude Code en particular).
     static let agent = Color(red: 0.85, green: 0.47, blue: 0.34)
+    static let codex = Color(red: 0.45, green: 0.78, blue: 0.95)
 
     /// Verde → amarillo → rojo según el % usado (0...1).
     static func usage(_ fraction: Double) -> Color {
@@ -22,13 +25,23 @@ extension Color {
     }
 }
 
+extension AgentKind {
+    var color: Color {
+        switch self {
+        case .claude: .agent
+        case .codex: .codex
+        }
+    }
+}
+
 struct AgentBadge: View {
     @Environment(IslandModel.self) private var model
     let diameter: CGFloat
     var lineWidth: CGFloat = 3
 
     var body: some View {
-        let fraction = min(max((model.usage.fiveHour?.utilization ?? 0) / 100, 0), 1)
+        let kind = model.agent.primaryKind
+        let fraction = min(max((model.provider(kind).fiveHour?.utilization ?? 0) / 100, 0), 1)
 
         ZStack {
             Circle().stroke(.white.opacity(0.18), lineWidth: lineWidth)
@@ -43,7 +56,7 @@ struct AgentBadge: View {
                     .foregroundStyle(.green)
                     .transition(.scale.combined(with: .opacity))
             } else {
-                AgentLogo(isWorking: model.agent.activity == .working, size: diameter * 0.5)
+                AgentLogo(kind: kind, isWorking: model.agent.activity == .working, size: diameter * 0.5)
                     .transition(.scale.combined(with: .opacity))
             }
         }
@@ -57,18 +70,18 @@ struct AgentBadge: View {
             }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.6), value: model.agent.justFinished)
+        .animation(.easeInOut, value: kind)
         .animation(.easeInOut, value: fraction)
     }
 }
 
 struct AgentLogo: View {
-    let isWorking: Bool
+    let kind: AgentKind
+    var isWorking = false
     let size: CGFloat
 
     var body: some View {
-        let logo = Image("ClaudeLogo")
-            .resizable()
-            .scaledToFit()
+        let logo = AgentLogoImage(kind: kind)
             .frame(width: size, height: size)
 
         // Mientras el agente trabaja, el logo "respira". `phaseAnimator` sin trigger repite en bucle;
@@ -81,6 +94,24 @@ struct AgentLogo: View {
             }
         } else {
             logo
+        }
+    }
+}
+
+/// El logo de un agente, sin animación (para etiquetas y listas).
+struct AgentLogoImage: View {
+    let kind: AgentKind
+
+    var body: some View {
+        switch kind {
+        case .claude:
+            Image("ClaudeLogo").resizable().scaledToFit()
+        case .codex:
+            Image(systemName: "chevron.left.forwardslash.chevron.right")
+                .resizable()
+                .scaledToFit()
+                .fontWeight(.bold)
+                .foregroundStyle(kind.color)
         }
     }
 }

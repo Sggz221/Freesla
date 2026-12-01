@@ -23,9 +23,9 @@ struct FreeslaApp: App {
             Button("Expandir / contraer isla" + (hotKeyEnabled ? "  (\(hotKeyLabel))" : ""), systemImage: "rectangle.expand.vertical") {
                 appDelegate.toggleIsland()
             }
-            Button("Actualizar uso de Claude", systemImage: "arrow.clockwise") {
-                appDelegate.model.usage.refresh(force: true)
-                appDelegate.model.stats.refresh()
+            Button("Actualizar uso de los agentes", systemImage: "arrow.clockwise") {
+                appDelegate.model.claude.refreshUsage(force: true)
+                appDelegate.model.codex.refreshUsage(force: true)
             }
             Button("Vaciar estante", systemImage: "trash") {
                 appDelegate.model.shelf.clear()

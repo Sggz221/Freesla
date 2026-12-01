@@ -2,8 +2,8 @@
 //  PermissionView.swift
 //  Freesla
 //
-//  Pantalla de la isla para contestar un permiso de Claude Code: qué quiere hacer y cuatro salidas
-//  (permitir, permitir siempre, denegar o decidirlo en el terminal).
+//  Pantalla de la isla para contestar un permiso de un agente de código: qué quiere hacer y hasta cuatro salidas
+//  (permitir, permitir siempre —solo Claude Code, cuando sugiere una regla—, denegar o decidirlo en el terminal).
 //
 
 import SwiftUI
@@ -17,11 +17,11 @@ struct PermissionView: View {
                 // Fila a la altura del notch: el centro queda libre porque el notch lo tapa.
                 HStack {
                     Label {
-                        Text("\(request.project ?? "Claude Code") pide permiso")
+                        Text("\(request.kind.displayName)\(request.project.map { " · \($0)" } ?? "") pide permiso")
                     } icon: {
-                        Image("ClaudeLogo").resizable().scaledToFit().frame(width: 12, height: 12)
+                        AgentLogoImage(kind: request.kind).frame(width: 12, height: 12)
                     }
-                    .foregroundStyle(Color.agent)
+                    .foregroundStyle(request.kind.color)
                     .lineLimit(1)
                     Spacer(minLength: model.notchSize.width + 24)
                     if model.permission.pending.count > 1 {

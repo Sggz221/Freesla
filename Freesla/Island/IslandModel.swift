@@ -19,8 +19,9 @@ enum IslandPage: Equatable {
 @Observable
 final class IslandModel {
     let nowPlaying: NowPlayingService
-    let usage: ClaudeUsageService
-    let stats: ClaudeLogStats
+    /// Proveedores de los agentes de código (uso de cada uno). El estado de las sesiones está en `agent`.
+    let claude: ClaudeProvider
+    let codex: CodexProvider
     let agent: AgentEventWatcher
     let shelf: ShelfStore
     let battery: BatteryService
@@ -37,6 +38,7 @@ final class IslandModel {
     /// Categoría elegida en la barra. Se conserva al contraer: al volver a abrir sigues donde estabas.
     var category: IslandCategory = .media
     var filesTab: FilesTab = .shelf
+    var agentsTab: AgentsTab = .sessions
     var isDropTargeted = false
     /// Candado de la cabecera: la isla no se cierra al sacar el ratón. Se quita con el propio candado
     /// o cerrando la isla a mano (atajo global o menú), y no sobrevive a un cierre.
@@ -56,12 +58,12 @@ final class IslandModel {
                                   height: max(IslandCategory.maxContentHeight + 44 + headerSpacing + bottomPadding,
                                               permissionSize.height) + 40)
 
-    init(nowPlaying: NowPlayingService, usage: ClaudeUsageService, stats: ClaudeLogStats,
+    init(nowPlaying: NowPlayingService, claude: ClaudeProvider, codex: CodexProvider,
          agent: AgentEventWatcher, shelf: ShelfStore, battery: BatteryService, bluetooth: BluetoothBatteryService, clipboard: ClipboardStore, timer: TimerService,
          permission: PermissionService, system: SystemMonitorService) {
         self.nowPlaying = nowPlaying
-        self.usage = usage
-        self.stats = stats
+        self.claude = claude
+        self.codex = codex
         self.agent = agent
         self.shelf = shelf
         self.battery = battery
@@ -70,6 +72,20 @@ final class IslandModel {
         self.timer = timer
         self.permission = permission
         self.system = system
+    }
+
+    /// Proveedor de un agente. `any AgentProvider` es un valor de "algún tipo que cumple el protocolo",
+    /// como una variable de tipo interfaz en C#.
+    func provider(_ kind: AgentKind) -> any AgentProvider {
+        switch kind {
+        case .claude: claude
+        case .codex: codex
+        }
+    }
+
+    /// Agentes que se muestran: Claude Code siempre (como hasta ahora) y los demás si están instalados en este Mac.
+    var visibleAgents: [AgentKind] {
+        AgentKind.allCases.filter { $0 == .claude || provider($0).isAvailable }
     }
 
     /// Ancho de cada "oreja" que asoma a los lados del notch cuando está contraída. Las dos miden lo mismo
