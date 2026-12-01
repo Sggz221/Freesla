@@ -1,93 +1,52 @@
-# Freesla
-Native dynamic notch app for macbook
+<p align="center">
+  <img src="Design/Freesla-logo-app.png" alt="Freesla app icon" width="128">
+</p>
 
-## Qué hace
+<h1 align="center">Freesla</h1>
 
-- **Isla sobre el notch**: se expande con un spring **al hacer clic** (el hover no la abre) y se contrae al sacar el
-  ratón. Negra (#000000, como el notch físico); expandida, una franja fina en el borde inferior se funde en el cristal
-  del sistema (`glassEffect`, tintado para no dificultar la lectura; se puede apagar en ajustes) y un reflejo fino
-  marca el contorno. El **candado** de la esquina superior derecha la deja abierta aunque saques el ratón.
-- **Categorías**: la isla expandida se organiza en *Música*, *Archivos*, *Herramientas*, *Sistema* y *Agentes*, con
-  una barra de iconos a la izquierda para cambiar entre ellas. Recuerda la última elegida, y salta sola a la que toca
-  al arrastrar un archivo (Archivos) o al terminar el temporizador (Herramientas).
-- **Tamaño del notch**: sin nada que mostrar, la isla contraída mide exactamente lo mismo que el notch (no asoma por
-  los lados ni tapa el menú de las apps). Solo se ensancha con "orejas" cuando suena música o el agente está
-  trabajando/terminando.
-- **Monitores sin notch**: la hora del sistema (formato 12/24 h de macOS) va centrada en la isla.
-- **Música** (TIDAL o cualquier reproductor): carátula en miniatura y barras animadas en el notch (quietas si está en
-  pausa; la oreja solo desaparece cuando no hay reproductor). En la categoría *Música*: carátula grande, barra de
-  progreso en la que puedes hacer clic o arrastrar para saltar, ±10 s, pausa, siguiente y reiniciar (doble clic:
-  canción anterior).
-- **Agentes de código (Claude Code y Codex CLI)**: logo del agente con anillo del % de su ventana de 5 h; aviso al
-  terminar cada tarea y cuando necesita tu atención (punto naranja, que desaparece al contestar). Con varias sesiones a
-  la vez (de uno o de los dos agentes), manda la más urgente y se indica cuántas más hay en marcha. La categoría
-  *Agentes* tiene una pestaña *Sesiones* con todas las recientes y su estado, y una por agente con su uso de 5 h y
-  semanal (en Claude Code, además, tokens por día, de la sesión y tok/s). Se conectan con un clic en Ajustes →
-  *Agentes de código* (ver [Requisitos](#requisitos-y-configuración)).
-- **Sistema**: gráficas en tiempo real (líneas con degradado, último minuto) de CPU, GPU, memoria y red, más chip,
-  núcleos, RAM, versión de macOS y tiempo encendido. Mide cada segundo con la isla abierta y cada 5 s cerrada (para
-  que al abrir ya haya historial); se puede apagar en ajustes y entonces no mide nada.
-- **Estante**: suelta archivos en la isla (se expande sola al arrastrar) y sácalos arrastrando.
-- **Permisos de los agentes desde la isla**: cuando Claude Code o Codex piden permiso, la isla se abre con el agente,
-  el comando, archivo o URL que quiere usar y los botones *Permitir*, *Permitir siempre* (solo Claude Code, y solo si
-  sugiere una regla concreta; nunca amplía permisos de forma genérica), *Denegar* y *En el terminal*. Se activa por
-  agente en Ajustes → *Agentes de código* → *Contestar sus permisos desde la isla*, que añade un hook
-  `PermissionRequest` a su configuración (con copia del archivo original); reinicia las sesiones abiertas. Si Freesla
-  no está abierto, no contestas a tiempo (30 s por defecto) o eliges *En el terminal*, el agente pregunta en el
-  terminal como siempre.
-  Las preguntas al usuario y la aprobación de planes (`AskUserQuestion`, `ExitPlanMode`) nunca se contestan desde aquí.
-  Limitaciones de Claude Code: en **auto mode** el clasificador decide solo y el hook no se ejecuta (solo verás peticiones
-  en modo normal/manual, o cuando auto mode no apruebe algo); en sesiones no interactivas (`claude -p`) no hay terminal
-  donde contestar, así que *En el terminal* equivale a no aprobar. Si contestas en el terminal mientras la isla espera,
-  la petición desaparece sola en cuanto el agente sigue adelante (necesita la integración de estado).
-- **AirDrop**: junto al estante hay una zona de AirDrop. Suelta archivos en ella (o arrástralos desde el estante) y
-  se abre el selector de AirDrop del sistema para que elijas el dispositivo; un clic envía todo el estante, y cada
-  archivo del estante tiene "Enviar por AirDrop" en su menú contextual. macOS no permite elegir el destinatario por
-  código, por eso el selector es el del sistema.
-- **Portapapeles**: historial de los últimos 10 textos copiados, en una pestaña de la categoría *Archivos* (junto al
-  estante). Clic en uno para volver a copiarlo. Solo vive en memoria y se ignoran las copias que
-  marcan los gestores de contraseñas.
-- **Batería**: solo con la isla expandida. Al bajar del umbral (20 % por defecto, y de nuevo a la mitad) sin cargador, la isla se abre
-  sola 10 s con el aviso en rojo.
-- **Batería de dispositivos Bluetooth**: junto a la del Mac, hasta dos dispositivos (los de menos carga) con icono
-  y porcentaje; el tooltip da el nombre y, en AirPods, izquierdo/derecho/estuche. Lee tres fuentes: el servicio
-  estándar de batería BLE (CoreBluetooth: macOS pedirá permiso de Bluetooth la primera vez), el registro de IOKit
-  (teclados, ratones, mandos), `system_profiler` (AirPods) y, para **auriculares Nothing / CMF**, su protocolo
-  propio por RFCOMM (el de la app Nothing X; abre el canal, pide la batería y lo cierra, así que no bloquea a
-  Nothing X). Un dispositivo que no publique su batería por ninguna de ellas no aparece. También avisa (isla abierta 10 s) al bajar del 20 % y del 10 %.
-- **Temporizador / pomodoro**: en la categoría *Herramientas*. Presets de enfoque y
-  descanso, minutos personalizados, pausa, +1 min y cancelar. Con la isla contraída, la cuenta atrás aparece en la
-  oreja izquierda (junto a las barras de música si suena algo). Al terminar, la isla se abre sola con un sonido.
-- **Ajustes** (menú de la barra → *Ajustes…*, ⌘,): qué módulos se muestran, umbral de batería baja y cuánto tiempo
-  se queda abierta la isla en los avisos, tamaño del historial del portapapeles, duraciones del temporizador, abrir al
-  iniciar sesión y cambiar el atajo global.
-- **Atajo global** (por defecto ⌃⌥N, configurable): expande o contrae la isla desde el teclado (se queda abierta hasta que repitas el atajo o
-  pases el ratón por encima y lo saques). También está en el menú de la barra.
-- **Icono en la barra de menús**: el logo de Freesla (imagen *template*, se tiñe sola en modo claro/oscuro). El menú
-  permite actualizar el uso de Claude, vaciar el estante, abrir Freesla al iniciar sesión y salir.
-  Para que el inicio automático sea fiable, instala la app en `/Applications` y actívalo desde ahí.
+<p align="center">A native dynamic island for the MacBook notch.</p>
 
-> **Estado: pre-lanzamiento (0.x).** La app aún no está terminada; pueden cambiar cosas y haber errores.
+## Features
 
-## Instalación
+- **Island over the notch**: expands with a spring animation **when clicked** (hovering does not open it) and collapses when you move the pointer away. It is black (#000000), like the physical notch. When expanded, a thin strip along the bottom blends into the system glass (`glassEffect`, tinted to keep content readable; can be disabled in Settings), while a subtle reflection outlines the island. The **lock** in the top-right corner keeps it open when you move the pointer away.
+- **Categories**: the expanded island is organized into *Music*, *Files*, *Tools*, *System*, and *Agents*, with an icon bar on the left to switch between them. It remembers your last selection and switches to the relevant category when you drop a file (*Files*) or the timer ends (*Tools*).
+- **Notch-sized when collapsed**: when there is nothing to show, the collapsed island is exactly the same width as the notch (it does not stick out at the sides or cover app menus). It only widens into “ears” when music is playing or an agent is working or has finished.
+- **Displays without a notch**: the system clock (using macOS’s 12- or 24-hour format) is centered in the island.
+- **Music** (TIDAL or any player): a small album cover and animated bars appear in the notch (the bars are still when paused; the ear disappears only when there is no player). In the *Music* category, you get a large cover, a progress bar you can click or drag to seek, ±10-second controls, pause, next, and restart (double-click to go to the previous track).
+- **Coding agents (Claude Code and Codex CLI)**: the agent’s logo with a ring showing usage of its shortest usage window (5 hours on paid plans); notifications when each task finishes or needs your attention (an orange dot that disappears when you respond). If several sessions are active at once (from one or both agents), the most urgent one takes priority and the number of other active sessions is shown. The *Agents* category has a *Sessions* tab with all recent sessions and their status, plus a tab for each agent with its plan, the usage limits of that plan under their real names (5-hour and weekly on paid plans; the free Codex plan has a single 30-day window), session tokens, tokens per second and tokens per day. Claude Code is not available on Claude’s free plan; when signed in with an API key there are no limits to show, but token counts still appear. Connect each agent with one click in Settings → *Coding agents* (see [Requirements and setup](#requirements-and-setup)).
+- **System**: real-time charts (gradient lines, last minute) for CPU, GPU, memory, and network, along with chip, cores, RAM, macOS version, and uptime. It samples every second while the island is open and every 5 seconds while closed, so history is ready when you open it. You can turn monitoring off in Settings; when disabled, it collects no data.
+- **Shelf**: drop files onto the island (it expands automatically while dragging) and drag them out to retrieve them.
+- **Agent permissions from the island**: when Claude Code or Codex requests permission, the island opens with the agent, the command, file, or URL it wants to use, and buttons for *Allow*, *Always Allow* (Claude Code only, and only when it suggests a specific rule; it never broadens permissions generically), *Deny*, and *In Terminal*. Enable this per agent in Settings → *Coding agents* → *Answer permission requests from the island*. This adds a `PermissionRequest` hook to its configuration (and backs up the original file); restart open sessions for the change to take effect. If Freesla is not running, you do not respond in time (30 seconds by default), or you choose *In Terminal*, the agent asks in the terminal as usual.
+  User questions and plan approvals (`AskUserQuestion`, `ExitPlanMode`) are never handled here. Claude Code limitations: in **auto mode**, the classifier decides on its own and the hook does not run (you will only see requests in normal/manual mode or when auto mode does not approve something). In non-interactive sessions (`claude -p`), there is no terminal in which to respond, so *In Terminal* is equivalent to denying the request. If you respond in the terminal while the island is waiting, the request disappears as soon as the agent proceeds (this requires the status integration).
+- **AirDrop**: there is an AirDrop target next to the shelf. Drop files onto it (or drag them from the shelf) to open the system AirDrop picker and choose a device. One click sends the entire shelf, and each shelf item has a *Send with AirDrop* command in its context menu. macOS does not allow choosing a recipient programmatically, so the system picker is used.
+- **Clipboard**: a history of the last 10 copied text items, in a tab in the *Files* category (next to the shelf). Click an item to copy it again. The history is kept in memory only, and copies marked by password managers are ignored.
+- **Battery**: shown only while the island is expanded. When the battery drops below the threshold (20% by default, and again at half that level) while unplugged, the island opens automatically for 10 seconds with a red warning.
+- **Bluetooth device batteries**: up to two devices (the ones with the lowest charge) appear next to the Mac’s battery, with an icon and percentage. The tooltip shows the name and, for AirPods, left/right/case levels. Battery data comes from the standard BLE battery service (CoreBluetooth; macOS asks for Bluetooth permission the first time), the IOKit registry (keyboards, mice, controllers), `system_profiler` (AirPods), and, for **Nothing / CMF headphones**, their own RFCOMM protocol (the one used by the Nothing X app; it opens the channel, requests the battery level, and closes it, so it does not block Nothing X). A device will not appear if none of these sources provides its battery level. Warnings also appear for 20% and 10% (the island stays open for 10 seconds).
+- **Timer / Pomodoro**: in the *Tools* category. Includes focus and break presets, custom durations, pause, +1 minute, and cancel. When the island is collapsed, the countdown appears in the left ear (next to the music bars if something is playing). When the timer ends, the island opens automatically and plays a sound.
+- **Settings** (menu bar icon → *Settings…*, ⌘,): choose which modules to show, set the low-battery threshold and how long alerts keep the island open, configure clipboard history size and timer durations, enable launch at login, and change the global shortcut.
+- **Global shortcut** (⌃⌥N by default, configurable): expands or collapses the island from the keyboard (it stays open until you press the shortcut again or move the pointer over it and away). It is also available in the menu bar menu.
+- **Menu bar icon**: the Freesla logo (a *template* image that adapts to light and dark mode). The menu lets you refresh Claude usage, empty the shelf, enable launch at login, and quit. For reliable launch at login, install the app in `/Applications` and enable it there.
 
-### Opción 1: descargar el release
+> **Status: pre-release (0.x).** The app is still under development; features may change and bugs may occur.
 
-1. Descarga `Freesla-0.5.0.dmg` desde [Releases](https://github.com/Sggz221/Freesla/releases) y ábrelo.
-2. Arrastra `Freesla` a la carpeta `Applications` de la ventana (necesario para que el inicio automático sea fiable).
-3. La app está firmada con un certificado de desarrollo, **no notarizada**, así que macOS la bloqueará la primera
-   vez. Quita la cuarentena y ábrela:
+## Installation
+
+### Option 1: Download a release
+
+1. Download `Freesla-0.5.0.dmg` from [Releases](https://github.com/Sggz221/Freesla/releases) and open it.
+2. Drag `Freesla` to the `Applications` folder in the window (required for reliable launch at login).
+3. The app is signed with a development certificate but **not notarized**, so macOS will block it the first time. Remove the quarantine attribute and open it:
 
    ```sh
    xattr -dr com.apple.quarantine /Applications/Freesla.app
    open /Applications/Freesla.app
    ```
 
-   (Alternativa: intenta abrirla, y luego *Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente*.)
-4. Haz clic en el icono de Freesla de la barra de menús y activa **Abrir al iniciar sesión** si quieres.
-5. Opcional, para el estado de tus agentes de código: Ajustes → *Agentes de código* (ver [Requisitos](#requisitos-y-configuración)).
+   (Alternatively, try to open it, then choose *System Settings → Privacy & Security → Open Anyway*.)
+4. Click the Freesla menu bar icon and enable **Open at Login** if you want.
+5. Optional, for coding agent status: Settings → *Coding agents* (see [Requirements and setup](#requirements-and-setup)).
 
-### Opción 2: compilar desde el código
+### Option 2: Build from source
 
 ```sh
 git clone https://github.com/Sggz221/Freesla.git
@@ -95,57 +54,44 @@ cd Freesla
 open Freesla.xcodeproj
 ```
 
-En Xcode, elige tu equipo en *Signing & Capabilities* (vale un Apple ID gratuito) y pulsa ⌘R. Para una app suelta:
-`xcodebuild -scheme Freesla -configuration Release -derivedDataPath build build` deja `Freesla.app` en
+In Xcode, select your team in *Signing & Capabilities* (a free Apple ID works) and press ⌘R. To build a standalone app:
+`xcodebuild -scheme Freesla -configuration Release -derivedDataPath build build` places `Freesla.app` in
 `build/Build/Products/Release/`.
 
-Para generar el instalador `.dmg` (requiere `brew install create-dmg`; la primera vez macOS pide permiso de
-Automatización para que la terminal controle Finder): `./scripts/make-dmg.sh` deja `build/Freesla-<versión>.dmg`.
+To create the `.dmg` installer (requires `brew install create-dmg`; the first time, macOS asks for Automation permission so Terminal can control Finder), run `./scripts/make-dmg.sh`. It creates `build/Freesla-<version>.dmg`.
 
-### Desinstalar
+### Uninstall
 
-Desactiva *Abrir al iniciar sesión*, sal de la app, borra `/Applications/Freesla.app` y, si quieres,
-`~/Library/Application Support/Freesla` y los hooks de `~/.claude/settings.json`.
+Disable *Open at Login*, quit the app, and delete `/Applications/Freesla.app`. If you want, also delete
+`~/Library/Application Support/Freesla` and the hooks in `~/.claude/settings.json`.
 
-## Requisitos y configuración
+## Requirements and setup
 
-- macOS 26+. App Sandbox desactivado (necesita leer `~/.claude`, el Llavero y lanzar `/usr/bin/perl`).
-- **Firma**: el `DEVELOPMENT_TEAM` del proyecto es el del autor; elige el tuyo en Signing & Capabilities
-  (vale un Apple ID gratuito).
-- **Música**: usa [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) (BSD-3), ya compilado en
-  `Freesla/Resources/MediaRemoteAdapter/`. Para recompilarlo: `./scripts/build-mediaremote-adapter.sh`.
-  Las posiciones de `seek` van en microsegundos y TIDAL ignora `seek 0` (por eso "reiniciar" pide 1 µs).
-- **Uso de Claude**: lee el token de Claude Code del Llavero (`Claude Code-credentials`) y consulta el mismo
-  endpoint que `/usage`. Hay que haber iniciado sesión en Claude Code.
-- **Uso de Codex**: no tiene API documentada. Se lee del último evento `token_count` con `rate_limits` de sus archivos
-  de sesión (`~/.codex/sessions/AAAA/MM/DD/rollout-*.jsonl`), así que solo se actualiza cuando usas Codex.
-- **Agentes de código**: en Ajustes → *Agentes de código*, cada agente tiene dos interruptores:
-  - *Mostrar su estado en la isla*: añade hooks (`UserPromptSubmit`, `Stop`, `PostToolUse` y, según el agente,
-    `Notification` o `PermissionRequest` y `SessionEnd`) que ejecutan
-    `~/Library/Application Support/Freesla/hooks/agent-event.sh <agente>`. El script deja cada evento en
-    `agent-events/` con el agente delante del nombre del archivo.
-  - *Contestar sus permisos desde la isla*: añade el hook `PermissionRequest` con `permission-hook.sh <agente>`.
+- macOS 26+. The App Sandbox is disabled (the app needs to read `~/.claude`, access Keychain, and launch `/usr/bin/perl`).
+- **Code signing**: the project’s `DEVELOPMENT_TEAM` belongs to the author; select your own team in Signing & Capabilities (a free Apple ID works).
+- **Music**: uses [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) (BSD-3), already built in `Freesla/Resources/MediaRemoteAdapter/`. To rebuild it, run `./scripts/build-mediaremote-adapter.sh`.
+  `seek` positions are in microseconds, and TIDAL ignores `seek 0` (so “restart” requests 1 µs).
+- **Claude usage**: reads the Claude Code token from Keychain (`Claude Code-credentials`) and queries the same endpoint as `/usage`. You must be signed in to Claude Code.
+- **Codex usage**: there is no documented API. Everything comes from its session files (`~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`): limits and plan from the latest `rate_limits`, and token counts from the `token_usage_record` line of each response. Limits only update when you use Codex.
+- **Coding agents**: in Settings → *Coding agents*, each agent has two switches:
+  - *Show its status in the island*: adds hooks (`UserPromptSubmit`, `Stop`, `PostToolUse` and, depending on the agent, `Notification` or `PermissionRequest` and `SessionEnd`) that run `~/Library/Application Support/Freesla/hooks/agent-event.sh <agent>`. The script writes each event to `agent-events/`, with the agent name prefixed to the filename.
+  - *Answer its permission requests from the island*: adds the `PermissionRequest` hook with `permission-hook.sh <agent>`.
 
-  Claude Code los lee de `~/.claude/settings.json` y Codex de `~/.codex/hooks.json` (mismo formato). La primera vez se
-  guarda una copia del archivo (`<archivo>.freesla-backup`) y solo se toca la clave `hooks`. Reinicia las sesiones
-  abiertas tras cambiarlos. **Codex** no ejecuta hooks nuevos hasta que los aceptas: abre Codex, escribe `/hooks` y
-  acepta los de Freesla (solo una vez; los comandos no cambian entre versiones de Freesla). Los hooks de estado que
-  se añadían a mano en versiones anteriores siguen funcionando, y el interruptor los sustituye por los nuevos.
+  Claude Code reads these from `~/.claude/settings.json`, and Codex from `~/.codex/hooks.json` (same format). The first time, a copy of the file is saved as `<file>.freesla-backup`, and only the `hooks` key is changed. Restart open sessions after changing these settings. **Codex** does not run new hooks until you approve them: open Codex, enter `/hooks`, and approve Freesla’s hooks (once; the commands do not change between Freesla versions). Status hooks added manually in previous versions continue to work; the switch replaces them with the new hooks.
 
-## Estructura
+## Project structure
 
 ```
 Freesla/
-  App/        punto de entrada y AppDelegate (crea servicios y panel, detecta el ratón)
-  Island/     vistas SwiftUI de la isla (Categories/: una vista por categoría de la isla expandida)
-  Panel/      NotchPanel (ventana flotante sobre el notch) y utilidades de pantalla
-  Services/   música, uso de Claude, eventos del agente, estante, monitor del sistema…
-scripts/      icono de la app, fondo e instalador .dmg
-Design/       logos originales (blanco y negro)
+  App/        entry point and AppDelegate (creates services and panel, tracks the pointer)
+  Island/     SwiftUI island views (Categories/: one view per expanded island category)
+  Panel/      NotchPanel (floating window over the notch) and screen utilities
+  Services/   music, Claude usage, agent events, shelf, system monitor…
+scripts/      app icon, background, and .dmg installer
+Design/       original logos (black and white)
 ```
 
-## Créditos
+## Credits
 
-- El protocolo RFCOMM de Nothing / CMF se ha reimplementado a partir de la documentación de ingeniería inversa de
-  [BudsLink](https://github.com/maniacx/BudsLink), [ear-web](https://github.com/radiance-project/ear-web) y
-  [earctl](https://github.com/DaanHessen/earctl).
+- The Nothing / CMF RFCOMM protocol was reimplemented based on reverse-engineering documentation from
+  [BudsLink](https://github.com/maniacx/BudsLink), [ear-web](https://github.com/radiance-project/ear-web), and [earctl](https://github.com/DaanHessen/earctl).
