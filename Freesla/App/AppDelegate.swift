@@ -31,7 +31,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // cuando las referencias fuertes llegan a 0, el objeto se libera al instante.
     private var panel: NotchPanel?
     private var observers: [NSObjectProtocol] = [] // tokens para poder desuscribirse
-    private var mouseTimer: Timer?
+    /// Monitores de eventos del ratón (los tokens que devuelve `NSEvent`, para poder quitarlos).
+    private var mouseMonitors: [Any] = []
+    /// Comprobación pendiente para cuando venza un plazo (cierre retrasado o fin de `pinDeadline`).
+    private var deadlineTimer: Timer?
     private var termSource: DispatchSourceSignal?
     private var collapseDeadline: Date?
     private var hotKey: GlobalHotKey?
@@ -126,14 +129,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { self?.place(on: NSScreen.underMouse ?? NSScreen.screens.first) }
         })
 
-        // Comprobamos la posición del ratón 30 veces por segundo. Es más fiable que los eventos
-        // de hover de SwiftUI en una ventana que nunca está activa, y funciona también mientras
-        // arrastras un archivo desde Finder. `.common` hace que siga corriendo durante menús y arrastres.
-        let timer = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.trackMouse() }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        mouseTimer = timer
+        startMouseMonitoring()
+        observeIslandState()
 
         // SIGTERM (pkill, botón Stop de Xcode) mataría la app sin pasar por applicationWillTerminate.
         // Lo convertimos en un cierre ordenado para parar también el adaptador de música.
@@ -218,6 +215,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pinnedOpen = true
         pinDeadline = seconds.map { Date.now.addingTimeInterval($0) }
         collapseDeadline = nil
+        trackMouse() // programa el cierre para cuando venza `pinDeadline`
     }
 
     private func place(on screen: NSScreen?) {
@@ -225,6 +223,65 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.notchSize = screen.notchSize
         model.hasNotch = screen.hasNotch
         panel.move(to: screen)
+        trackMouse()
+    }
+
+    // MARK: - Ratón
+
+    /// Antes se miraba la posición del ratón 30 veces por segundo, siempre. Ahora solo se mira cuando
+    /// el sistema avisa de que el ratón se ha movido (o ha cambiado algo de la isla), así que en reposo
+    /// la app no hace nada.
+    /// - Monitor **global**: eventos que van a otras apps (incluido arrastrar un archivo desde Finder).
+    ///   Para eventos de ratón no hace falta ningún permiso (para el teclado sí).
+    /// - Monitor **local**: eventos que llegan a nuestra propia app (el ratón sobre la isla), que el global
+    ///   no recibe. Tiene que devolver el evento para que siga su camino hasta SwiftUI.
+    private func startMouseMonitoring() {
+        // Sin esto, el panel (que nunca es ventana activa) no recibe `mouseMoved` y el monitor local no se entera.
+        panel?.acceptsMouseMovedEvents = true
+        let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged,
+                                             .leftMouseDown, .leftMouseUp]
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: events, handler: { [weak self] _ in
+            MainActor.assumeIsolated { self?.trackMouse() }
+        }) {
+            mouseMonitors.append(global)
+        }
+        if let local = NSEvent.addLocalMonitorForEvents(matching: events, handler: { [weak self] event in
+            MainActor.assumeIsolated { self?.trackMouse() }
+            return event
+        }) {
+            mouseMonitors.append(local)
+        }
+    }
+
+    /// La isla puede cambiar de tamaño sin que se mueva el ratón (se expande con el atajo, se contrae,
+    /// aparece una oreja, llega un permiso, se pone el candado...). Entonces hay que volver a mirar
+    /// si el ratón queda dentro o fuera.
+    /// `withObservationTracking` apunta qué propiedades `@Observable` se leen dentro del primer bloque
+    /// y llama a `onChange` una sola vez, *antes* del cambio: por eso se comprueba en la siguiente vuelta
+    /// del bucle principal (`Task`) y se vuelve a suscribir.
+    private func observeIslandState() {
+        withObservationTracking {
+            _ = model.currentSize
+            _ = model.shoulder
+            _ = model.isLocked
+            _ = model.isDropTargeted
+            _ = model.permission.current
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.trackMouse()
+                self?.observeIslandState()
+            }
+        }
+    }
+
+    /// Vuelve a comprobar el ratón en `date` (un solo temporizador; programar otro anula el anterior).
+    private func scheduleCheck(at date: Date) {
+        deadlineTimer?.invalidate()
+        let timer = Timer(fire: date, interval: 0, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.trackMouse() }
+        }
+        RunLoop.main.add(timer, forMode: .common) // `.common`: también durante menús y arrastres
+        deadlineTimer = timer
     }
 
     /// Rectángulo de la isla en coordenadas de pantalla (Y hacia arriba), centrado arriba del panel.
@@ -248,6 +305,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if panel.ignoresMouseEvents == inside { panel.ignoresMouseEvents = !inside }
 
         let now = Date.now
+        deadlineTimer?.invalidate()
+        deadlineTimer = nil
         if inside {
             collapseDeadline = nil
             pinnedOpen = false // el ratón ya manda: al salir se cerrará como siempre
@@ -258,7 +317,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Con el candado puesto, tampoco.
             guard model.isExpanded, !model.isDropTargeted, !model.isLocked, model.permission.current == nil else { return }
             if pinnedOpen {
-                guard let pinDeadline, now >= pinDeadline else { return }
+                guard let pinDeadline else { return } // abierta hasta que se conteste o se repita el atajo
+                guard now >= pinDeadline else { return scheduleCheck(at: pinDeadline) }
                 pinnedOpen = false
                 self.pinDeadline = nil
             }
@@ -266,9 +326,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if now >= collapseDeadline {
                     model.collapse()
                     self.collapseDeadline = nil
+                } else {
+                    scheduleCheck(at: collapseDeadline)
                 }
             } else {
-                collapseDeadline = now.addingTimeInterval(0.25)
+                // Se cierra a los 0,25 s si el ratón sigue fuera; si no se mueve más, lo comprueba el temporizador.
+                let deadline = now.addingTimeInterval(0.25)
+                collapseDeadline = deadline
+                scheduleCheck(at: deadline)
             }
         }
     }
