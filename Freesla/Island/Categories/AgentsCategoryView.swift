@@ -1,14 +1,14 @@
 //
-//  UsageDetailView.swift
+//  AgentsCategoryView.swift
 //  Freesla
 //
-//  Detalle de uso de Claude: ventana de 5 h, semana, sesión actual, tok/s y gráfico diario.
+//  Categoría Agentes: uso de Claude (ventana de 5 h, semana, sesión actual, tok/s y gráfico diario).
 //
 
 import Charts
 import SwiftUI
 
-struct UsageDetailView: View {
+struct AgentsCategoryView: View {
     @Environment(IslandModel.self) private var model
 
     var body: some View {
@@ -16,22 +16,6 @@ struct UsageDetailView: View {
         let session = snapshot.session
 
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Button {
-                    model.page = .home
-                } label: {
-                    Label("Volver", systemImage: "chevron.left")
-                        .font(.system(size: 11, weight: .semibold))
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                Spacer(minLength: model.notchSize.width + 24)
-                Text("Uso de Claude")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-            }
-            .frame(height: model.notchSize.height)
-
             HStack(spacing: 10) {
                 PercentTile(title: "Ventana 5 h", window: model.usage.fiveHour)
                 PercentTile(title: "Semana", window: model.usage.sevenDay)
@@ -82,8 +66,6 @@ struct UsageDetailView: View {
             }
             .frame(maxHeight: .infinity)
         }
-        .padding(.horizontal, 18)
-        .padding(.bottom, 14)
     }
 }
 

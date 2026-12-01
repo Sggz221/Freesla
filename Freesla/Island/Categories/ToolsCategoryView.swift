@@ -1,11 +1,18 @@
 //
-//  TimerView.swift
+//  ToolsCategoryView.swift
 //  Freesla
 //
-//  Temporizador: la "oreja" de la isla contraída y la pestaña de la isla expandida.
+//  Categoría Herramientas: por ahora el temporizador (su "oreja" de la isla contraída y su panel).
+//  Cuando haya más herramientas, añadir un enum de pestañas y un `SubTabPicker`, como en Archivos.
 //
 
 import SwiftUI
+
+struct ToolsCategoryView: View {
+    var body: some View {
+        TimerView()
+    }
+}
 
 /// Cuenta atrás compacta que cabe en una oreja del notch. Se actualiza cada segundo.
 struct TimerEar: View {
@@ -30,7 +37,7 @@ struct TimerEar: View {
     }
 }
 
-/// Franja inferior de la pantalla principal cuando está elegida la pestaña del temporizador.
+/// Panel del temporizador dentro de Herramientas.
 struct TimerView: View {
     @Environment(IslandModel.self) private var model
 

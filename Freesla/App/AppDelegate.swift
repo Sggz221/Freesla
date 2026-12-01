@@ -23,7 +23,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         bluetooth: BluetoothBatteryService(),
         clipboard: ClipboardStore(),
         timer: TimerService(),
-        permission: PermissionService()
+        permission: PermissionService(),
+        system: SystemMonitorService()
     )
 
     // Propiedades: viven mientras viva el AppDelegate. Swift usa ARC (Automatic Reference Counting):
@@ -91,7 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.bluetooth.onLow = { [weak self] _ in self?.openForAlert() }
         model.timer.onFinish = { [weak self] _ in
             guard let self else { return }
-            model.bottomTab = .timer
+            model.category = .tools
             openForAlert()
             if UserDefaults.standard.value(Setting.timerSound) { NSSound(named: "Glass")?.play() }
         }
@@ -101,11 +102,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.permission.start()
         ClaudeHookInstaller.writeScript(waitSeconds: UserDefaults.standard.value(Setting.permissionWaitSeconds))
         registerHotKey()
+        updateSystemMonitor()
         // Cambios en la ventana de ajustes (p. ej. otro atajo): UserDefaults avisa con esta notificación.
         observers.append(NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.registerHotKey() }
+            MainActor.assumeIsolated {
+                self?.registerHotKey()
+                self?.updateSystemMonitor()
+            }
         })
 
         // Salta cuando OTRA app pasa a ser la activa (clic en otra app, ⌘Tab...):
@@ -160,9 +165,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         defaults.set(hotKey == nil, forKey: Setting.hotKeyConflict.name) // nil = macOS lo rechazó
     }
 
+    /// El monitor del sistema muestrea siempre que esté activado en ajustes, para que las gráficas
+    /// ya tengan historial al abrir la isla: cada 5 s con la isla cerrada y cada segundo abierta
+    /// (eso lo cambia `IslandModel.expand/collapse`).
+    private func updateSystemMonitor() {
+        let enabled = UserDefaults.standard.value(Setting.showSystem)
+        if enabled && !model.system.isRunning {
+            model.system.setLive(model.isExpanded) // por si se activa con la isla ya abierta
+            model.system.start()
+        }
+        if !enabled && model.system.isRunning { model.system.stop() }
+    }
+
     /// Abre la isla sola (batería baja, temporizador terminado) y la deja abierta unos segundos.
     private func openForAlert() {
-        model.page = .home
         model.expand()
         pin(for: TimeInterval(UserDefaults.standard.value(Setting.autoOpenSeconds)))
     }
@@ -240,7 +256,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // La isla ya no se expande con el hover: solo con clic (ver IslandView) o al soltar archivos.
         } else {
             // Mientras haya un permiso sin contestar, la isla no se cierra sola.
-            guard model.isExpanded, !model.isDropTargeted, model.permission.current == nil else { return }
+            // Con el candado puesto, tampoco.
+            guard model.isExpanded, !model.isDropTargeted, !model.isLocked, model.permission.current == nil else { return }
             if pinnedOpen {
                 guard let pinDeadline, now >= pinDeadline else { return }
                 pinnedOpen = false
