@@ -138,7 +138,7 @@ struct AgentIntegrationRow: View {
             Toggle("Mostrar su estado en la isla", isOn: binding($connected) { try installer.setConnected($0) })
             Toggle("Contestar sus permisos desde la isla", isOn: binding($permissions) { try installer.setAnswersPermissions($0) })
             if installer.needsTrustInAgent && (connected || permissions) {
-                Label("Codex no ejecuta hooks nuevos hasta que los aceptas: abre Codex, escribe /hooks y acepta los de Freesla. Solo hace falta una vez.",
+                Label("Codex solo carga los hooks al empezar una sesión, y no los ejecuta hasta que los aceptas: cierra las sesiones de Codex abiertas, abre una nueva, escribe /hooks y acepta los de Freesla. Solo hace falta una vez.",
                       systemImage: "info.circle")
                     .font(.caption)
                     .foregroundStyle(.secondary)
