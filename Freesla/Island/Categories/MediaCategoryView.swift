@@ -61,7 +61,11 @@ struct Artwork: View {
     var body: some View {
         ZStack {
             if let image {
+                // `.fill` agranda la imagen hasta cubrir el cuadrado: si la portada no es cuadrada (p. ej. un vídeo
+                // 16:9), sobresale por los lados. `clipShape` solo recorta el dibujo, no la zona de clic, así que
+                // la parte invisible tapaba los botones de la barra de categorías. La portada no se pulsa: fuera clics.
                 Image(nsImage: image).resizable().aspectRatio(contentMode: .fill)
+                    .allowsHitTesting(false)
             } else {
                 Color.white.opacity(0.08)
                 Image(systemName: "music.note").font(.title).foregroundStyle(.secondary)

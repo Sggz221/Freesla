@@ -15,7 +15,7 @@ struct CollapsedIslandView: View {
     var body: some View {
         ZStack {
             ears
-            if !model.hasNotch { ClockView() }
+            if !model.hasNotch { ClockView(height: model.notchSize.height) }
         }
         .frame(height: model.notchSize.height)
     }
@@ -113,18 +113,34 @@ struct EarArtwork: View {
             .aspectRatio(contentMode: .fill)
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: 5))
+            .allowsHitTesting(false) // una portada no cuadrada sobresale (invisible) y no debe robar clics
             .id(ObjectIdentifier(image))
             .transition(.opacity)
     }
 }
 
 /// Hora del sistema (respeta el formato 12/24 h de macOS); se actualiza cada minuto.
+/// Estilo del reloj de la pantalla de bloqueo: números gruesos y estrechos (parecen más altos)
+/// y blancos translúcidos, como cristal.
 struct ClockView: View {
+    /// Alto disponible (el de la isla contraída); la fuente se escala a partir de él.
+    var height: CGFloat = 32
+
     var body: some View {
         TimelineView(.everyMinute) { context in
             Text(context.date.formatted(date: .omitted, time: .shortened))
-                .font(.system(size: 12, weight: .semibold))
+                // `.fontWidth(.compressed)` usa la variante estrecha de SF Pro: con el mismo tamaño
+                // los dígitos se ven más altos. `.heavy` los hace gruesos.
+                .font(.system(size: height * 0.72, weight: .heavy))
+                .fontWidth(.compressed)
                 .monospacedDigit()
+                // Translúcido: degradado de blanco semitransparente (más claro arriba, como un reflejo).
+                .foregroundStyle(
+                    LinearGradient(colors: [.white.opacity(0.9), .white.opacity(0.55)],
+                                   startPoint: .top, endPoint: .bottom)
+                )
+                // Brillo suave alrededor para dar sensación de cristal sobre el fondo negro.
+                .shadow(color: .white.opacity(0.25), radius: 2)
         }
     }
 }
