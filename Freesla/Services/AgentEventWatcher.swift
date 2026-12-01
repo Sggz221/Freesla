@@ -52,8 +52,9 @@ final class AgentEventWatcher {
     var project: String? { current?.project }
     /// Agente que se muestra en la oreja: el de la sesión que manda o, si no hay ninguna, el último que habló.
     var primaryKind: AgentKind { current?.kind ?? lastKind }
-    /// Sesiones trabajando o esperando (no las que ya terminaron).
-    var activeCount: Int { sessions.filter { $0.activity != .idle }.count }
+    /// Sesiones trabajando o esperando (no las que ya terminaron), la más urgente primero.
+    var activeSessions: [AgentSession] { sessions.filter { $0.activity != .idle } }
+    var activeCount: Int { activeSessions.count }
 
     /// Se llama con el agente, el nombre del evento ("Stop", ...) y su JSON completo (`session_id`, `tool_name`...).
     /// El AppDelegate lo usa para refrescar el uso y para descartar permisos ya contestados en el terminal.

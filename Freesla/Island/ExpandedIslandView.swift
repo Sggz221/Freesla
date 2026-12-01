@@ -226,42 +226,67 @@ struct CompactLabelStyle: LabelStyle {
     }
 }
 
-/// Texto de estado de los agentes para la fila superior: el de la sesión más urgente (y cuántas más hay en marcha).
+/// Estado de los agentes para la fila superior. Con una sesión en marcha, "Trabajando · proyecto"; con varias,
+/// hasta dos con su logo y proyecto (naranja si esperan tu atención) y "+N" si hay más, como en la oreja del notch.
 struct AgentStatusText: View {
     @Environment(IslandModel.self) private var model
 
     var body: some View {
         let agent = model.agent
+        let active = agent.activeSessions
         Group {
-            if agent.justFinished {
-                Label("Tarea terminada", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-            } else {
-                switch agent.activity {
-                case .working:
-                    Label {
-                        Text("Trabajando · \(agent.project ?? "")" + others)
-                    } icon: {
-                        AgentLogoImage(kind: agent.primaryKind).frame(width: 12, height: 12)
+            if active.count > 1 {
+                HStack(spacing: 10) {
+                    ForEach(active.prefix(AgentEar.maxBadges)) { session in
+                        SessionLabel(session: session)
                     }
-                    .foregroundStyle(agent.primaryKind.color)
-                case .needsInput:
-                    Label("Necesita tu atención" + others, systemImage: "exclamationmark.circle.fill").foregroundStyle(.orange)
-                case .idle:
-                    if let finished = agent.lastFinishedAt {
-                        Text("Última tarea \(finished, format: .relative(presentation: .named))")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text("Agente en reposo").foregroundStyle(.secondary)
+                    if active.count > AgentEar.maxBadges {
+                        Text("+\(active.count - AgentEar.maxBadges)").foregroundStyle(.secondary).monospacedDigit()
                     }
                 }
+            } else if let session = active.first {
+                switch session.activity {
+                case .needsInput:
+                    Label("Necesita tu atención", systemImage: "exclamationmark.circle.fill").foregroundStyle(.orange)
+                default:
+                    Label {
+                        Text("Trabajando · \(session.project ?? session.kind.displayName)")
+                    } icon: {
+                        AgentLogoImage(kind: session.kind).frame(width: 12, height: 12)
+                    }
+                    .foregroundStyle(session.kind.color)
+                }
+            } else if agent.justFinished {
+                Label("Tarea terminada", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+            } else if let finished = agent.lastFinishedAt {
+                Text("Última tarea \(finished, format: .relative(presentation: .named))")
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("Agente en reposo").foregroundStyle(.secondary)
             }
         }
         .lineLimit(1)
     }
+}
 
-    /// " +2" si hay más sesiones en marcha aparte de la que se muestra.
-    private var others: String {
-        let extra = model.agent.activeCount - 1
-        return extra > 0 ? " +\(extra)" : ""
+/// Una sesión en la cabecera: logo y proyecto (o el aviso naranja si espera tu atención).
+private struct SessionLabel: View {
+    let session: AgentSession
+
+    var body: some View {
+        let waiting = session.activity == .needsInput
+        Label {
+            Text(session.project ?? session.kind.displayName)
+        } icon: {
+            if waiting {
+                Image(systemName: "exclamationmark.circle.fill")
+            } else {
+                AgentLogoImage(kind: session.kind).frame(width: 12, height: 12)
+            }
+        }
+        .labelStyle(CompactLabelStyle())
+        .foregroundStyle(waiting ? Color.orange : session.kind.color)
+        .frame(maxWidth: 80, alignment: .leading)
+        .help("\(session.kind.displayName) · \(session.project ?? "")")
     }
 }

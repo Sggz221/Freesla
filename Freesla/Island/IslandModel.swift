@@ -91,11 +91,13 @@ final class IslandModel {
     /// Ancho de cada "oreja" que asoma a los lados del notch cuando está contraída. Las dos miden lo mismo
     /// para que el notch quede centrado; con portada, y más aún con portada y temporizador a la vez,
     /// la izquierda necesita más sitio.
+    /// La derecha crece con las sesiones de agentes en marcha (hasta dos insignias y "+N").
     var earWidth: CGFloat {
-        var width = notchSize.height + 12
-        if showsMusicEar && nowPlaying.info?.artwork != nil { width += notchSize.height - 12 + 5 }
-        if showsMusicEar && showsTimerEar { width += 22 }
-        return width
+        var left = notchSize.height + 12
+        if showsMusicEar && nowPlaying.info?.artwork != nil { left += notchSize.height - 12 + 5 }
+        if showsMusicEar && showsTimerEar { left += 22 }
+        let right = showsAgentEar ? AgentEar.width(active: agent.activeCount, notchHeight: notchSize.height) : 0
+        return max(left, right)
     }
     /// Solo hay "oreja" cuando hay algo que contar: un reproductor con canción (sonando o en pausa; las barras
     /// quedan quietas) o el agente activo/terminando. Así la isla no se encoge ni se mueve al pausar.

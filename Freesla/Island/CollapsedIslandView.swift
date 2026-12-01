@@ -2,7 +2,8 @@
 //  CollapsedIslandView.swift
 //  Freesla
 //
-//  Isla contraída: a la izquierda del notch la portada y las barras de música, a la derecha el agente.
+//  Isla contraída: a la izquierda del notch la portada y las barras de música, a la derecha los agentes
+//  (hasta dos sesiones en marcha, y "+N" si hay más).
 //  En monitores sin notch, la hora del sistema va centrada.
 //
 
@@ -43,12 +44,59 @@ struct CollapsedIslandView: View {
 
             ZStack {
                 if model.showsAgentEar {
-                    AgentBadge(diameter: model.notchSize.height - 10, lineWidth: 2.5)
-                        .transition(.scale.combined(with: .opacity))
+                    AgentEar().transition(.scale.combined(with: .opacity))
                 }
             }
             .frame(width: model.earWidth)
         }
+    }
+}
+
+/// Oreja derecha: una insignia por sesión en marcha, la más urgente primero, hasta `maxBadges`; si hay más,
+/// "+N" al lado. Sin nada en marcha, una sola insignia del último agente (con ✓ si acaba de terminar).
+struct AgentEar: View {
+    @Environment(IslandModel.self) private var model
+
+    static let maxBadges = 2
+    static let spacing: CGFloat = 4
+    /// Ancho reservado para el "+N".
+    static let extraWidth: CGFloat = 18
+
+    var body: some View {
+        let agent = model.agent
+        let active = agent.activeSessions
+        let diameter = model.notchSize.height - 10
+
+        HStack(spacing: Self.spacing) {
+            if active.isEmpty {
+                AgentBadge(kind: agent.primaryKind, activity: .idle, showsFinished: agent.justFinished,
+                           diameter: diameter, lineWidth: 2.5)
+            } else {
+                // `ForEach` identifica cada sesión por su `id`: si cambia de puesto, SwiftUI la mueve en vez de
+                // redibujarla, y anima solo las que entran o salen.
+                ForEach(active.prefix(Self.maxBadges)) { session in
+                    AgentBadge(kind: session.kind, activity: session.activity, diameter: diameter, lineWidth: 2.5)
+                        .transition(.scale.combined(with: .opacity))
+                }
+                if active.count > Self.maxBadges {
+                    Text("+\(active.count - Self.maxBadges)")
+                        .font(.system(size: 10, weight: .bold))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .frame(width: Self.extraWidth)
+                }
+            }
+        }
+        .animation(.spring(response: 0.35, dampingFraction: 0.75), value: active.map(\.id))
+    }
+
+    /// Ancho que necesita la oreja con `active` sesiones en marcha (el modelo lo usa para dimensionar la isla).
+    static func width(active: Int, notchHeight: CGFloat) -> CGFloat {
+        let diameter = notchHeight - 10
+        let badges = min(max(active, 1), maxBadges)
+        var width = CGFloat(badges) * diameter + CGFloat(badges - 1) * spacing + 22 // 22: margen, como antes
+        if active > maxBadges { width += spacing + extraWidth }
+        return width
     }
 }
 

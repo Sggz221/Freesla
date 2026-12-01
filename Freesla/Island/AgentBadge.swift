@@ -36,13 +36,18 @@ extension AgentKind {
     }
 }
 
+/// Insignia de un agente: su logo (que "respira" mientras trabaja) dentro del anillo de uso de su ventana más
+/// corta, con un punto naranja si espera tu atención. Hay una por sesión en marcha (ver `AgentEar`).
 struct AgentBadge: View {
     @Environment(IslandModel.self) private var model
+    let kind: AgentKind
+    let activity: AgentActivity
+    /// ✓ verde en lugar del logo: una tarea recién terminada.
+    var showsFinished = false
     let diameter: CGFloat
     var lineWidth: CGFloat = 3
 
     var body: some View {
-        let kind = model.agent.primaryKind
         // La ventana más corta del plan (5 h en los de pago; 30 días en Codex gratuito).
         let fraction = min(max((model.provider(kind).shortestWindow?.utilization ?? 0) / 100, 0), 1)
 
@@ -53,26 +58,26 @@ struct AgentBadge: View {
                 .stroke(Color.usage(fraction), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                 .rotationEffect(.degrees(-90)) // que empiece arriba (las 12) y no a las 3
 
-            if model.agent.justFinished {
+            if showsFinished {
                 Image(systemName: "checkmark")
                     .font(.system(size: diameter * 0.42, weight: .bold))
                     .foregroundStyle(.green)
                     .transition(.scale.combined(with: .opacity))
             } else {
-                AgentLogo(kind: kind, isWorking: model.agent.activity == .working, size: diameter * 0.5)
+                AgentLogo(kind: kind, isWorking: activity == .working, size: diameter * 0.5)
                     .transition(.scale.combined(with: .opacity))
             }
         }
         .frame(width: diameter, height: diameter)
         .overlay(alignment: .topTrailing) {
-            if model.agent.activity == .needsInput {
+            if activity == .needsInput {
                 Circle()
                     .fill(.orange)
                     .frame(width: diameter * 0.28, height: diameter * 0.28)
                     .offset(x: lineWidth, y: -lineWidth)
             }
         }
-        .animation(.spring(response: 0.35, dampingFraction: 0.6), value: model.agent.justFinished)
+        .animation(.spring(response: 0.35, dampingFraction: 0.6), value: showsFinished)
         .animation(.easeInOut, value: kind)
         .animation(.easeInOut, value: fraction)
     }
