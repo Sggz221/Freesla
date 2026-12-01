@@ -89,20 +89,11 @@ struct AgentLogo: View {
     let size: CGFloat
 
     var body: some View {
-        let logo = AgentLogoImage(kind: kind)
+        // Mientras el agente trabaja, el logo "respira". La animación la hace Core Animation (ver
+        // LayerAnimations.swift): con `phaseAnimator`, SwiftUI recalculaba la vista en cada fotograma
+        // todo el rato que el agente trabajaba (~5 % de CPU en Debug).
+        PulsingImage(image: NSImage(named: kind.logoAssetName), isPulsing: isWorking)
             .frame(width: size, height: size)
-
-        // Mientras el agente trabaja, el logo "respira". `phaseAnimator` sin trigger repite en bucle;
-        // `.symbolEffect` no sirve aquí porque solo funciona con SF Symbols, no con imágenes de assets.
-        if isWorking {
-            logo.phaseAnimator([1.0, 0.45]) { content, opacity in
-                content.opacity(opacity)
-            } animation: { _ in
-                .easeInOut(duration: 0.9)
-            }
-        } else {
-            logo
-        }
     }
 }
 
@@ -111,11 +102,16 @@ struct AgentLogoImage: View {
     let kind: AgentKind
 
     var body: some View {
-        switch kind {
-        case .claude:
-            Image("ClaudeLogo").resizable().scaledToFit()
-        case .codex:
-            Image("CodexLogo").resizable().scaledToFit()
+        Image(kind.logoAssetName).resizable().scaledToFit()
+    }
+}
+
+extension AgentKind {
+    /// Nombre del logo en Assets.xcassets.
+    var logoAssetName: String {
+        switch self {
+        case .claude: "ClaudeLogo"
+        case .codex: "CodexLogo"
         }
     }
 }
