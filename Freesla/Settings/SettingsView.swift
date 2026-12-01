@@ -13,8 +13,6 @@ struct SettingsView: View {
     let model: IslandModel
 
     @State private var launchAtLogin = LoginItem.isEnabled
-    @State private var permissionsInstalled = ClaudeHookInstaller.isInstalled
-    @State private var permissionError: String?
     @AppStorage(Setting.permissionWaitSeconds.name) private var permissionWait = Setting.permissionWaitSeconds.fallback
     @AppStorage(Setting.permissionSound.name) private var permissionSound = Setting.permissionSound.fallback
 
@@ -76,28 +74,17 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            Section("Permisos de Claude Code") {
-                Toggle("Contestar permisos desde la isla", isOn: $permissionsInstalled)
-                    .onChange(of: permissionsInstalled) { _, enabled in
-                        guard enabled != ClaudeHookInstaller.isInstalled else { return }
-                        do {
-                            if enabled { ClaudeHookInstaller.writeScript(waitSeconds: permissionWait) }
-                            try ClaudeHookInstaller.setInstalled(enabled)
-                            permissionError = nil
-                        } catch {
-                            permissionError = error.localizedDescription
-                            permissionsInstalled = ClaudeHookInstaller.isInstalled // no se pudo: volvemos al estado real
-                        }
-                    }
-                if let permissionError {
-                    Label(permissionError, systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
+            Section {
+                ForEach(AgentHookInstaller.all, id: \.kind) { installer in
+                    AgentIntegrationRow(installer: installer, lastEvent: model.agent.lastEventAt[installer.kind])
                 }
-                Stepper("Esperar mi respuesta \(permissionWait) s", value: $permissionWait, in: 10...90, step: 5)
-                    .onChange(of: permissionWait) { _, seconds in ClaudeHookInstaller.writeWait(seconds: seconds) }
+                Stepper("Esperar mi respuesta a un permiso \(permissionWait) s", value: $permissionWait, in: 10...90, step: 5)
+                    .onChange(of: permissionWait) { _, seconds in AgentHookInstaller.writeWait(seconds: seconds) }
                 Toggle("Sonido al llegar un permiso", isOn: $permissionSound)
-                Text("Añade un hook «PermissionRequest» a ~/.claude/settings.json (con copia en settings.json.freesla-backup). Si no contestas a tiempo, o Freesla no está abierto, Claude Code te lo pregunta en el terminal como siempre. Reinicia las sesiones de Claude Code abiertas para que lo apliquen.")
+            } header: {
+                Text("Agentes de código")
+            } footer: {
+                Text("Freesla añade sus hooks a la configuración de cada agente (con una copia del archivo original la primera vez). Si no contestas un permiso a tiempo, o Freesla no está abierto, el agente te lo pregunta en el terminal como siempre. Reinicia las sesiones abiertas para que apliquen los cambios.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -121,8 +108,88 @@ struct SettingsView: View {
         .frame(width: 460, height: 620)
         .onAppear {
             launchAtLogin = LoginItem.isEnabled
-            permissionsInstalled = ClaudeHookInstaller.isInstalled
         }
+    }
+}
+
+/// Un agente de código en ajustes: si está instalado, si sus hooks están puestos y funcionan, y los dos interruptores
+/// (estado en la isla y contestar permisos). Cada interruptor escribe en la configuración del agente al cambiarlo.
+struct AgentIntegrationRow: View {
+    let installer: AgentHookInstaller
+    let lastEvent: Date?
+
+    @State private var connected = false
+    @State private var permissions = false
+    @State private var error: String?
+
+    private var kind: AgentKind { installer.kind }
+    private var isInstalled: Bool {
+        FileManager.default.fileExists(atPath: installer.settingsURL.deletingLastPathComponent().path)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                AgentLogoImage(kind: kind).frame(width: 16, height: 16)
+                Text(kind.displayName).fontWeight(.semibold)
+                Spacer()
+                status.font(.caption)
+            }
+            Toggle("Mostrar su estado en la isla", isOn: binding($connected) { try installer.setConnected($0) })
+            Toggle("Contestar sus permisos desde la isla", isOn: binding($permissions) { try installer.setAnswersPermissions($0) })
+            if installer.needsTrustInAgent && (connected || permissions) {
+                Label("Codex no ejecuta hooks nuevos hasta que los aceptas: abre Codex, escribe /hooks y acepta los de Freesla. Solo hace falta una vez.",
+                      systemImage: "info.circle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if kind == .codex {
+                Text("Codex no tiene «Permitir siempre»: desde la isla solo se puede permitir o denegar cada vez.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            if let error {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+        }
+        .padding(.vertical, 4)
+        .onAppear(perform: reload)
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        if !isInstalled {
+            Text("No instalado").foregroundStyle(.secondary)
+        } else if let lastEvent {
+            Text("Último evento \(lastEvent, format: .relative(presentation: .named))").foregroundStyle(.green)
+        } else if connected {
+            Text("Conectado · sin eventos aún").foregroundStyle(.secondary)
+        } else {
+            Text("No conectado").foregroundStyle(.secondary)
+        }
+    }
+
+    /// Un Binding hecho a mano: al cambiar el interruptor escribe en el archivo del agente y, si falla,
+    /// muestra el error y vuelve al estado real.
+    private func binding(_ state: Binding<Bool>, apply: @escaping (Bool) throws -> Void) -> Binding<Bool> {
+        Binding {
+            state.wrappedValue
+        } set: { value in
+            do {
+                try apply(value)
+                error = nil
+            } catch {
+                self.error = error.localizedDescription
+            }
+            reload()
+        }
+    }
+
+    private func reload() {
+        connected = installer.isConnected
+        permissions = installer.answersPermissions
     }
 }
 

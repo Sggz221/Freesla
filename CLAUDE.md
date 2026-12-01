@@ -10,6 +10,22 @@ El usuario viene de .NET/C# y está aprendiendo Swift: al implementar, explica b
   (los avisos de SourceKit tipo "Cannot find X in scope" suelen ser del indexado; manda el resultado del build).
 - Isla expandida = categorías (`Island/IslandCategory.swift`, vistas en `Island/Categories/`). Funciones nuevas van
   dentro de una categoría existente; no crear una categoría por función.
+- Agentes de código (`Services/Agents/`): Claude Code y Codex usan el mismo sistema de hooks, así que el estado
+  (`AgentEventWatcher`, por sesión) y los permisos (`PermissionService`) son comunes. Lo que cambia por agente va en
+  `AgentKind`, su `AgentProvider` (uso) y `AgentHookInstaller` (dónde instalar los hooks). Los archivos que dejan
+  los hooks llevan el agente delante del nombre (`codex-…json`).
+
+## Hoja de ruta y tareas: Linear
+
+La planificación hasta la 1.0 vive en Linear, no en este repositorio:
+proyecto **Freesla 1.0** (`P-PRO-2`) del equipo **Projects**, issues `PRO-…`,
+https://linear.app/projects-sggz221/project/freesla-10-7905987befdc
+
+- Antes de proponer o empezar trabajo nuevo, consulta el proyecto (descripción, hitos e issues) por la integración de
+  Linear. Las decisiones tomadas están en la descripción del proyecto.
+- Cada hito es una versión (0.6, 0.7, 0.9, 1.0). Las issues sin hito son opcionales.
+- Al empezar una issue, pásala a *In Progress*; al terminarla, a *Done* con un comentario que enlace el commit.
+  Si surge trabajo nuevo, crea la issue en ese proyecto en vez de apuntarlo aquí.
 
 ## Cómo hacer una release
 

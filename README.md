@@ -18,24 +18,28 @@ Native dynamic notch app for macbook
   pausa; la oreja solo desaparece cuando no hay reproductor). En la categoría *Música*: carátula grande, barra de
   progreso en la que puedes hacer clic o arrastrar para saltar, ±10 s, pausa, siguiente y reiniciar (doble clic:
   canción anterior).
-- **Agente (Claude Code)**: logo con anillo del % de la ventana de 5 h; aviso al terminar cada tarea y cuando
-  necesita tu atención (punto naranja, que desaparece al contestar); la categoría *Agentes* muestra el uso de 5 h y
-  semanal, tokens por día, tokens de la sesión y tok/s.
+- **Agentes de código (Claude Code y Codex CLI)**: logo del agente con anillo del % de su ventana de 5 h; aviso al
+  terminar cada tarea y cuando necesita tu atención (punto naranja, que desaparece al contestar). Con varias sesiones a
+  la vez (de uno o de los dos agentes), manda la más urgente y se indica cuántas más hay en marcha. La categoría
+  *Agentes* tiene una pestaña *Sesiones* con todas las recientes y su estado, y una por agente con su uso de 5 h y
+  semanal (en Claude Code, además, tokens por día, de la sesión y tok/s). Se conectan con un clic en Ajustes →
+  *Agentes de código* (ver [Requisitos](#requisitos-y-configuración)).
 - **Sistema**: gráficas en tiempo real (líneas con degradado, último minuto) de CPU, GPU, memoria y red, más chip,
   núcleos, RAM, versión de macOS y tiempo encendido. Mide cada segundo con la isla abierta y cada 5 s cerrada (para
   que al abrir ya haya historial); se puede apagar en ajustes y entonces no mide nada.
 - **Estante**: suelta archivos en la isla (se expande sola al arrastrar) y sácalos arrastrando.
-- **Permisos de Claude Code desde la isla**: cuando Claude Code pide permiso, la isla se abre con el comando, archivo o
-  URL que quiere usar y cuatro botones: *Permitir*, *Permitir siempre* (solo si Claude Code sugiere una regla concreta;
-  nunca amplía permisos de forma genérica), *Denegar* y *En el terminal*. Se activa en Ajustes → *Contestar permisos
-  desde la isla*, que añade un hook `PermissionRequest` a `~/.claude/settings.json` (con copia en
-  `settings.json.freesla-backup`); reinicia las sesiones de Claude Code abiertas. Si Freesla no está abierto, no
-  contestas a tiempo (30 s por defecto) o eliges *En el terminal*, Claude Code pregunta en el terminal como siempre.
+- **Permisos de los agentes desde la isla**: cuando Claude Code o Codex piden permiso, la isla se abre con el agente,
+  el comando, archivo o URL que quiere usar y los botones *Permitir*, *Permitir siempre* (solo Claude Code, y solo si
+  sugiere una regla concreta; nunca amplía permisos de forma genérica), *Denegar* y *En el terminal*. Se activa por
+  agente en Ajustes → *Agentes de código* → *Contestar sus permisos desde la isla*, que añade un hook
+  `PermissionRequest` a su configuración (con copia del archivo original); reinicia las sesiones abiertas. Si Freesla
+  no está abierto, no contestas a tiempo (30 s por defecto) o eliges *En el terminal*, el agente pregunta en el
+  terminal como siempre.
   Las preguntas al usuario y la aprobación de planes (`AskUserQuestion`, `ExitPlanMode`) nunca se contestan desde aquí.
   Limitaciones de Claude Code: en **auto mode** el clasificador decide solo y el hook no se ejecuta (solo verás peticiones
   en modo normal/manual, o cuando auto mode no apruebe algo); en sesiones no interactivas (`claude -p`) no hay terminal
   donde contestar, así que *En el terminal* equivale a no aprobar. Si contestas en el terminal mientras la isla espera,
-  la petición desaparece sola en cuanto Claude Code sigue adelante (necesita el hook `PostToolUse` de arriba).
+  la petición desaparece sola en cuanto el agente sigue adelante (necesita la integración de estado).
 - **AirDrop**: junto al estante hay una zona de AirDrop. Suelta archivos en ella (o arrástralos desde el estante) y
   se abre el selector de AirDrop del sistema para que elijas el dispositivo; un clic envía todo el estante, y cada
   archivo del estante tiene "Enviar por AirDrop" en su menú contextual. macOS no permite elegir el destinatario por
@@ -81,7 +85,7 @@ Native dynamic notch app for macbook
 
    (Alternativa: intenta abrirla, y luego *Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente*.)
 4. Haz clic en el icono de Freesla de la barra de menús y activa **Abrir al iniciar sesión** si quieres.
-5. Opcional, para el estado del agente: añade los hooks de Claude Code (ver [Requisitos](#requisitos-y-configuración)).
+5. Opcional, para el estado de tus agentes de código: Ajustes → *Agentes de código* (ver [Requisitos](#requisitos-y-configuración)).
 
 ### Opción 2: compilar desde el código
 
@@ -113,14 +117,20 @@ Desactiva *Abrir al iniciar sesión*, sal de la app, borra `/Applications/Freesl
   Las posiciones de `seek` van en microsegundos y TIDAL ignora `seek 0` (por eso "reiniciar" pide 1 µs).
 - **Uso de Claude**: lee el token de Claude Code del Llavero (`Claude Code-credentials`) y consulta el mismo
   endpoint que `/usage`. Hay que haber iniciado sesión en Claude Code.
-- **Estado del agente**: hooks en `~/.claude/settings.json` (`UserPromptSubmit`, `Stop`, `Notification` y
-  `PostToolUse`) que escriben el evento en `~/Library/Application Support/Freesla/agent-events/`. `PostToolUse`
-  es lo que quita el aviso de "necesita tu atención" cuando contestas y el agente sigue trabajando. Reinicia la
-  sesión de Claude Code tras añadirlos. Cada hook usa el mismo comando:
+- **Uso de Codex**: no tiene API documentada. Se lee del último evento `token_count` con `rate_limits` de sus archivos
+  de sesión (`~/.codex/sessions/AAAA/MM/DD/rollout-*.jsonl`), así que solo se actualiza cuando usas Codex.
+- **Agentes de código**: en Ajustes → *Agentes de código*, cada agente tiene dos interruptores:
+  - *Mostrar su estado en la isla*: añade hooks (`UserPromptSubmit`, `Stop`, `PostToolUse` y, según el agente,
+    `Notification` o `PermissionRequest` y `SessionEnd`) que ejecutan
+    `~/Library/Application Support/Freesla/hooks/agent-event.sh <agente>`. El script deja cada evento en
+    `agent-events/` con el agente delante del nombre del archivo.
+  - *Contestar sus permisos desde la isla*: añade el hook `PermissionRequest` con `permission-hook.sh <agente>`.
 
-  ```json
-  { "type": "command", "command": "d=\"$HOME/Library/Application Support/Freesla/agent-events\"; mkdir -p \"$d\"; cat > \"$d/$(date +%s)-$$-$RANDOM.json\"" }
-  ```
+  Claude Code los lee de `~/.claude/settings.json` y Codex de `~/.codex/hooks.json` (mismo formato). La primera vez se
+  guarda una copia del archivo (`<archivo>.freesla-backup`) y solo se toca la clave `hooks`. Reinicia las sesiones
+  abiertas tras cambiarlos. **Codex** no ejecuta hooks nuevos hasta que los aceptas: abre Codex, escribe `/hooks` y
+  acepta los de Freesla (solo una vez; los comandos no cambian entre versiones de Freesla). Los hooks de estado que
+  se añadían a mano en versiones anteriores siguen funcionando, y el interruptor los sustituye por los nuevos.
 
 ## Estructura
 
