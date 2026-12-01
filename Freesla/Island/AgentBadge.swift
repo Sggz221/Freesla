@@ -2,10 +2,11 @@
 //  AgentBadge.swift
 //  Freesla
 //
-//  Logo del agente rodeado de un anillo con el % usado de su ventana de 5 h. Con varios agentes, se muestra el
-//  de la sesión que manda (la más urgente) o, si no hay ninguna en marcha, el último que dio señales.
-//  El logo de Claude es un SVG vectorial en Assets.xcassets (ClaudeLogo), en su color original. Para Codex usamos
-//  un símbolo del sistema (no incluimos logos de terceros que no tengamos).
+//  Logo del agente rodeado de un anillo con el % usado de su ventana más corta (la de 5 h, si el plan la tiene).
+//  Con varios agentes, se muestra el de la sesión que manda (la más urgente) o, si no hay ninguna en marcha,
+//  el último que dio señales.
+//  Los logos son SVG vectoriales en Assets.xcassets (ClaudeLogo y CodexLogo, el de ChatGPT), en su color original.
+//  `Color.agent` y `Color.codex` son esos mismos colores, para que textos y estados vayan a juego con cada logo.
 //
 
 import SwiftUI
@@ -13,7 +14,8 @@ import SwiftUI
 extension Color {
     /// Coral, el tono que usamos para el agente (y para Claude Code en particular).
     static let agent = Color(red: 0.85, green: 0.47, blue: 0.34)
-    static let codex = Color(red: 0.45, green: 0.78, blue: 0.95)
+    /// El azul del logo de ChatGPT (rgb 0, 106, 255).
+    static let codex = Color(red: 0, green: 106 / 255, blue: 1)
 
     /// Verde → amarillo → rojo según el % usado (0...1).
     static func usage(_ fraction: Double) -> Color {
@@ -41,7 +43,8 @@ struct AgentBadge: View {
 
     var body: some View {
         let kind = model.agent.primaryKind
-        let fraction = min(max((model.provider(kind).fiveHour?.utilization ?? 0) / 100, 0), 1)
+        // La ventana más corta del plan (5 h en los de pago; 30 días en Codex gratuito).
+        let fraction = min(max((model.provider(kind).shortestWindow?.utilization ?? 0) / 100, 0), 1)
 
         ZStack {
             Circle().stroke(.white.opacity(0.18), lineWidth: lineWidth)
@@ -107,11 +110,7 @@ struct AgentLogoImage: View {
         case .claude:
             Image("ClaudeLogo").resizable().scaledToFit()
         case .codex:
-            Image(systemName: "chevron.left.forwardslash.chevron.right")
-                .resizable()
-                .scaledToFit()
-                .fontWeight(.bold)
-                .foregroundStyle(kind.color)
+            Image("CodexLogo").resizable().scaledToFit()
         }
     }
 }

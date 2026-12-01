@@ -14,6 +14,9 @@ El usuario viene de .NET/C# y está aprendiendo Swift: al implementar, explica b
   (`AgentEventWatcher`, por sesión) y los permisos (`PermissionService`) son comunes. Lo que cambia por agente va en
   `AgentKind`, su `AgentProvider` (uso) y `AgentHookInstaller` (dónde instalar los hooks). Los archivos que dejan
   los hooks llevan el agente delante del nombre (`codex-…json`).
+- El uso de los agentes tiene tipos comunes (`Services/Agents/AgentUsage.swift`) y una sola vista para todos
+  (`AgentUsageDetail`). Los límites (`UsageWindow`) son una lista con nombre y duración porque dependen del plan
+  (Codex gratuito: una ventana de 30 días); nunca asumir que existen "5 h" y "semana".
 
 ## Hoja de ruta y tareas: Linear
 

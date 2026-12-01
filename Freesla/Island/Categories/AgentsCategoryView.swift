@@ -4,8 +4,8 @@
 //
 //  Categoría Agentes, con pestañas:
 //  - Sesiones: todas las sesiones recientes de todos los agentes, con su estado.
-//  - Una por agente instalado: su uso. La de Claude Code añade tokens de la sesión, tok/s y gráfico diario
-//    (salen de sus logs); la de Codex, solo las ventanas de 5 h y semanal.
+//  - Una por agente instalado: su uso, con la misma vista para todos (`AgentUsageDetail`): plan, límites de la
+//    suscripción (los que tenga ese plan, con su nombre real), sesión actual, tok/s y tokens por día.
 //
 
 import Charts
@@ -29,8 +29,7 @@ struct AgentsCategoryView: View {
                 + agents.map { SubTab(value: AgentsTab.agent($0), title: $0.displayName, systemImage: "gauge.with.dots.needle.33percent") })
 
             switch model.agentsTab {
-            case .agent(.claude): ClaudeUsageDetail()
-            case .agent(let kind) where agents.contains(kind): AgentUsageSummary(provider: model.provider(kind))
+            case .agent(let kind) where agents.contains(kind): AgentUsageDetail(provider: model.provider(kind))
             default: SessionsList() // las sesiones, o un agente que ya no está instalado
             }
         }
@@ -108,100 +107,112 @@ private struct SessionRow: View {
 
 // MARK: - Uso por agente
 
-/// Uso de un agente cualquiera: las dos ventanas que todos comparten.
-private struct AgentUsageSummary: View {
+/// Uso de un agente, sea cual sea. Lo que no tenga (límites sin suscripción, tokens antes de la primera lectura)
+/// se sustituye por un aviso en vez de dejar huecos.
+private struct AgentUsageDetail: View {
     let provider: any AgentProvider
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                PercentTile(title: "Ventana 5 h", window: provider.fiveHour)
-                PercentTile(title: "Semana", window: provider.sevenDay)
+        let snapshot = provider.stats
+        let session = snapshot?.session
+        // Caben cuatro tarjetas: hasta tres límites, la sesión y, si queda sitio, la velocidad de salida.
+        let windows = Array(provider.windows.prefix(3))
+
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                if let plan = provider.plan {
+                    Text("Plan \(plan)")
+                        .font(.system(size: 10, weight: .semibold))
+                        .padding(.horizontal, 7)
+                        .frame(height: 16)
+                        .background(provider.kind.color.opacity(0.25), in: Capsule())
+                }
+                if let problem = provider.usageProblem {
+                    Text(problem).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
-            .frame(height: 74)
-            Text(provider.usageProblem ?? note)
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-        }
-    }
+            .frame(height: 16)
 
-    private var note: String {
-        switch provider.kind {
-        case .codex: "Codex apunta su uso en sus archivos de sesión cada vez que lo usas: se actualiza al terminar cada tarea."
-        case .claude: ""
-        }
-    }
-}
-
-/// Claude Code: ventanas de uso más lo que sacamos de sus logs (sesión actual, tok/s y gráfico diario).
-private struct ClaudeUsageDetail: View {
-    @Environment(IslandModel.self) private var model
-
-    var body: some View {
-        let snapshot = model.claude.stats.snapshot
-        let session = snapshot.session
-
-        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                PercentTile(title: "Ventana 5 h", window: model.claude.fiveHour)
-                PercentTile(title: "Semana", window: model.claude.sevenDay)
+                ForEach(windows) { PercentTile(window: $0) }
+                if windows.isEmpty {
+                    StatTile(title: "Límites", value: "—", detail: "sin datos del plan")
+                }
                 StatTile(
                     title: "Esta sesión",
                     value: session.map { Fmt.tokens($0.total) } ?? "—",
                     detail: session.map { "\($0.project) · salida \(Fmt.tokens($0.output))" } ?? "Sin sesiones"
                 )
-                StatTile(
-                    title: "Salida",
-                    value: session?.lastResponseRate.map { "\(Int($0.rounded())) tok/s" } ?? "—",
-                    detail: session?.averageRate.map { "media \(Int($0.rounded())) tok/s" } ?? "última respuesta"
-                )
+                if windows.count < 3 {
+                    StatTile(
+                        title: "Salida",
+                        value: session?.lastResponseRate.map { "\(Int($0.rounded())) tok/s" } ?? "—",
+                        detail: session?.averageRate.map { "media \(Int($0.rounded())) tok/s" } ?? "última respuesta"
+                    )
+                }
             }
             .frame(height: 74)
 
-            HStack(alignment: .top, spacing: 14) {
-                Chart(snapshot.days) { day in
-                    BarMark(
-                        x: .value("Día", day.day, unit: .day),
-                        y: .value("Tokens", day.tokens)
-                    )
-                    .foregroundStyle(Calendar.current.isDateInToday(day.day) ? Color.agent : Color.agent.opacity(0.5))
-                    .cornerRadius(3)
-                }
-                .chartXAxis {
-                    AxisMarks(values: .stride(by: .day)) { _ in
-                        AxisValueLabel(format: .dateTime.weekday(.abbreviated))
-                    }
-                }
-                .chartYAxis {
-                    AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
-                        AxisGridLine().foregroundStyle(.white.opacity(0.1))
-                        AxisValueLabel { Text(Fmt.tokens(value.as(Int.self) ?? 0)) }
-                    }
-                }
-                .frame(maxWidth: .infinity)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Metric(title: "Hoy", value: Fmt.tokens(snapshot.today?.tokens ?? 0), detail: "salida \(Fmt.tokens(snapshot.today?.output ?? 0))")
-                    Metric(title: "7 días", value: Fmt.tokens(snapshot.weekTokens), detail: nil)
-                    if let session {
-                        Metric(title: "Sesión", value: session.started.formatted(date: .omitted, time: .shortened),
-                               detail: "caché \(Fmt.tokens(session.cacheRead + session.cacheCreation))")
-                    }
-                }
-                .frame(width: 120, alignment: .leading)
+            if let snapshot {
+                TokensChart(snapshot: snapshot, color: provider.kind.color)
+            } else {
+                Text("Leyendo los registros de \(provider.kind.displayName)…")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .frame(maxHeight: .infinity)
         }
     }
 }
 
-private struct PercentTile: View {
-    let title: String
-    let window: UsageWindow?
+/// Tokens por día (últimos 7) y, al lado, hoy, la semana y la sesión.
+private struct TokensChart: View {
+    let snapshot: UsageSnapshot
+    let color: Color
 
     var body: some View {
-        let fraction = min(max((window?.utilization ?? 0) / 100, 0), 1)
+        HStack(alignment: .top, spacing: 14) {
+            Chart(snapshot.days) { day in
+                BarMark(
+                    x: .value("Día", day.day, unit: .day),
+                    y: .value("Tokens", day.tokens)
+                )
+                .foregroundStyle(Calendar.current.isDateInToday(day.day) ? color : color.opacity(0.5))
+                .cornerRadius(3)
+            }
+            .chartXAxis {
+                AxisMarks(values: .stride(by: .day)) { _ in
+                    AxisValueLabel(format: .dateTime.weekday(.abbreviated))
+                }
+            }
+            .chartYAxis {
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) { value in
+                    AxisGridLine().foregroundStyle(.white.opacity(0.1))
+                    AxisValueLabel { Text(Fmt.tokens(value.as(Int.self) ?? 0)) }
+                }
+            }
+            .frame(maxWidth: .infinity)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Metric(title: "Hoy", value: Fmt.tokens(snapshot.today?.tokens ?? 0), detail: "salida \(Fmt.tokens(snapshot.today?.output ?? 0))")
+                Metric(title: "7 días", value: Fmt.tokens(snapshot.weekTokens), detail: nil)
+                if let session = snapshot.session {
+                    Metric(title: "Sesión", value: session.started.formatted(date: .omitted, time: .shortened),
+                           detail: "caché \(Fmt.tokens(session.cacheRead + session.cacheCreation))")
+                }
+            }
+            .frame(width: 120, alignment: .leading)
+        }
+        .frame(maxHeight: .infinity)
+    }
+}
+
+/// Un límite de la suscripción: anillo con el % usado, su nombre ("5 h", "30 días"…) y cuándo se reinicia.
+private struct PercentTile: View {
+    let window: UsageWindow
+
+    var body: some View {
+        let fraction = min(max(window.utilization / 100, 0), 1)
         Tile {
             HStack(spacing: 8) {
                 ZStack {
@@ -209,15 +220,15 @@ private struct PercentTile: View {
                     Circle().trim(from: 0, to: fraction)
                         .stroke(Color.usage(fraction), style: StrokeStyle(lineWidth: 4, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    Text(window.map { "\(Int($0.utilization.rounded()))" } ?? "–")
+                    Text("\(Int(window.utilization.rounded()))")
                         .font(.system(size: 11, weight: .bold))
                         .monospacedDigit()
                 }
                 .frame(width: 38, height: 38)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.system(size: 10)).foregroundStyle(.secondary)
-                    Text("\(Int((window?.utilization ?? 0).rounded())) %").font(.system(size: 13, weight: .semibold))
-                    Text(Fmt.remaining(until: window?.resetsAt)).font(.system(size: 9)).foregroundStyle(.secondary)
+                    Text(window.title).font(.system(size: 10)).foregroundStyle(.secondary)
+                    Text("\(Int(window.utilization.rounded())) %").font(.system(size: 13, weight: .semibold))
+                    Text(Fmt.remaining(until: window.resetsAt)).font(.system(size: 9)).foregroundStyle(.secondary)
                 }
             }
         }

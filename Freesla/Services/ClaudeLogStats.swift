@@ -9,37 +9,8 @@
 
 import Foundation
 
-nonisolated struct DayUsage: Sendable, Identifiable, Equatable {
-    let day: Date
-    var tokens = 0
-    var output = 0
-    var id: Date { day }
-}
-
-nonisolated struct SessionUsage: Sendable, Equatable {
-    var project: String
-    var started: Date
-    var lastActivity: Date
-    var input = 0
-    var output = 0
-    var cacheCreation = 0
-    var cacheRead = 0
-    /// tok/s de salida de la última respuesta.
-    var lastResponseRate: Double?
-    /// tok/s de salida medio de la sesión.
-    var averageRate: Double?
-
-    var total: Int { input + output + cacheCreation + cacheRead }
-}
-
-nonisolated struct UsageSnapshot: Sendable, Equatable {
-    /// Últimos 7 días, del más antiguo a hoy.
-    var days: [DayUsage] = []
-    var session: SessionUsage?
-
-    var today: DayUsage? { days.last }
-    var weekTokens: Int { days.reduce(0) { $0 + $1.tokens } }
-}
+// Los tipos (`UsageSnapshot`, `TokenResponse`…) y el cálculo de días y sesión son comunes a todos los agentes:
+// ver Services/Agents/AgentUsage.swift. Aquí solo se leen los logs de Claude.
 
 @Observable
 final class ClaudeLogStats {
@@ -81,28 +52,10 @@ actor LogScanner {
         var lastRequestTime: Date?
     }
 
-    private struct Response {
-        var time: Date
-        var started: Date?
-        var session: String
-        var project: String
-        var input = 0
-        var output = 0
-        var cacheCreation = 0
-        var cacheRead = 0
-
-        var tokens: Int { input + output + cacheCreation + cacheRead }
-        var duration: TimeInterval? {
-            guard let started else { return nil }
-            let value = time.timeIntervalSince(started)
-            return (0.3...900).contains(value) ? value : nil
-        }
-    }
-
     private var files: [String: FileState] = [:]
     /// Respuestas por requestId: Claude Code escribe una línea por bloque de contenido, con el
     /// mismo uso repetido, así que hay que deduplicar.
-    private var responses: [String: Response] = [:]
+    private var responses: [String: TokenResponse] = [:]
     private let formatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -154,7 +107,7 @@ actor LogScanner {
 
             let key = (object["requestId"] as? String) ?? (message["id"] as? String) ?? UUID().uuidString
             func int(_ name: String) -> Int { (usage[name] as? NSNumber)?.intValue ?? 0 }
-            var response = responses[key] ?? Response(
+            var response = responses[key] ?? TokenResponse(
                 time: time,
                 started: state.lastRequestTime,
                 session: object["sessionId"] as? String ?? "",
@@ -171,46 +124,6 @@ actor LogScanner {
     }
 
     private func makeSnapshot() -> UsageSnapshot {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: .now)
-        var days = (0..<7).reversed().compactMap { offset in
-            calendar.date(byAdding: .day, value: -offset, to: today).map { DayUsage(day: $0) }
-        }
-        for response in responses.values {
-            let day = calendar.startOfDay(for: response.time)
-            if let index = days.firstIndex(where: { $0.day == day }) {
-                days[index].tokens += response.tokens
-                days[index].output += response.output
-            }
-        }
-
-        // Sesión actual = la de la respuesta más reciente.
-        var session: SessionUsage?
-        if let latest = responses.values.max(by: { $0.time < $1.time }) {
-            let items = responses.values.filter { $0.session == latest.session }.sorted { $0.time < $1.time }
-            var usage = SessionUsage(
-                project: latest.project,
-                started: items.first?.started ?? items.first?.time ?? latest.time,
-                lastActivity: latest.time
-            )
-            var timedOutput = 0
-            var timedDuration: TimeInterval = 0
-            for item in items {
-                usage.input += item.input
-                usage.output += item.output
-                usage.cacheCreation += item.cacheCreation
-                usage.cacheRead += item.cacheRead
-                if let duration = item.duration {
-                    timedOutput += item.output
-                    timedDuration += duration
-                }
-            }
-            if let last = items.last(where: { $0.duration != nil }), let duration = last.duration {
-                usage.lastResponseRate = Double(last.output) / duration
-            }
-            if timedDuration > 0 { usage.averageRate = Double(timedOutput) / timedDuration }
-            session = usage
-        }
-        return UsageSnapshot(days: days, session: session)
+        UsageSnapshot.make(from: responses.values)
     }
 }
