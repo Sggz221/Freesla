@@ -103,7 +103,7 @@ final class NowPlayingService {
         try? FileManager.default.removeItem(at: pidFile)
     }
 
-    // MARK: - Controles (IDs de comando de MediaRemote: 2 = play/pausa, 4 = siguiente)
+    // MARK: - Controles (IDs de comando de MediaRemote: 2 = play/pausa, 4 = siguiente, 5 = anterior)
 
     func togglePlayPause() {
         info?.isPlaying.toggle() // respuesta inmediata en la UI; el adaptador confirmará después
@@ -112,14 +112,28 @@ final class NowPlayingService {
     }
 
     func nextTrack() { run(["send", "4"]) }
+    func previousTrack() { run(["send", "5"]) }
 
     /// Reinicia la canción actual (vuelve al segundo 0).
-    func restartTrack() {
-        info?.elapsed = 0
+    func restartTrack() { seek(to: 0) }
+
+    /// Avanza (o retrocede, con un valor negativo) `seconds` segundos dentro de la canción.
+    func skip(by seconds: TimeInterval) {
+        guard let position = info?.elapsed(at: .now) else { return }
+        seek(to: position + seconds)
+    }
+
+    /// Salta a una posición de la canción, en segundos.
+    func seek(to seconds: TimeInterval) {
+        guard info != nil else { return }
+        var target = max(0, seconds)
+        if let duration = info?.duration { target = min(target, max(duration - 1, 0)) }
+        // Respuesta inmediata en la UI; el adaptador confirmará la posición real después.
+        info?.elapsed = target
         info?.timestamp = .now
         // La posición va en microsegundos. OJO: "0" lo ignora el reproductor (TIDAL no se mueve),
-        // así que pedimos 1 µs, que a efectos prácticos es el principio de la canción.
-        run(["seek", "1"])
+        // así que el mínimo es 1 µs, que a efectos prácticos es el principio de la canción.
+        run(["seek", String(max(1, Int(target * 1_000_000)))])
     }
 
     // MARK: - Proceso del adaptador
