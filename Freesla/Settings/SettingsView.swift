@@ -23,6 +23,8 @@ struct SettingsView: View {
     @AppStorage(Setting.showClipboard.name) private var showClipboard = Setting.showClipboard.fallback
     @AppStorage(Setting.showTimer.name) private var showTimer = Setting.showTimer.fallback
     @AppStorage(Setting.showAirDrop.name) private var showAirDrop = Setting.showAirDrop.fallback
+    @AppStorage(Setting.showSystem.name) private var showSystem = Setting.showSystem.fallback
+    @AppStorage(Setting.glassEffect.name) private var glassEffect = Setting.glassEffect.fallback
 
     @AppStorage(Setting.lowBatteryAutoOpen.name) private var lowBatteryAutoOpen = Setting.lowBatteryAutoOpen.fallback
     @AppStorage(Setting.lowBatteryThreshold.name) private var lowBatteryThreshold = Setting.lowBatteryThreshold.fallback
@@ -61,6 +63,8 @@ struct SettingsView: View {
                 Toggle("Portapapeles", isOn: $showClipboard)
                 Toggle("Temporizador", isOn: $showTimer)
                 Toggle("Zona AirDrop junto al estante", isOn: $showAirDrop)
+                Toggle("Monitor del sistema (CPU, GPU, memoria, red)", isOn: $showSystem)
+                Toggle("Efecto cristal en el borde inferior", isOn: $glassEffect)
             }
 
             Section("Avisos") {

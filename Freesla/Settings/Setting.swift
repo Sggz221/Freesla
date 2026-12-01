@@ -24,6 +24,10 @@ nonisolated enum Setting {
     static let showClipboard = SettingKey(name: "showClipboard", fallback: true)
     static let showTimer = SettingKey(name: "showTimer", fallback: true)
     static let showAirDrop = SettingKey(name: "showAirDrop", fallback: true)
+    /// Franja de cristal (Liquid Glass) en el borde inferior de la isla expandida. Apagada, todo negro (consume menos).
+    static let glassEffect = SettingKey(name: "glassEffect", fallback: true)
+    /// Categoría Sistema (gráficas de CPU, GPU, memoria y red). Apagada, no se muestrea nada.
+    static let showSystem = SettingKey(name: "showSystem", fallback: true)
 
     // Avisos
     static let lowBatteryAutoOpen = SettingKey(name: "lowBatteryAutoOpen", fallback: true)
