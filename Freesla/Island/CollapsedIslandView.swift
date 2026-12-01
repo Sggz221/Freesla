@@ -2,7 +2,7 @@
 //  CollapsedIslandView.swift
 //  Freesla
 //
-//  Isla contraída: a la izquierda del notch las barras de música, a la derecha el agente.
+//  Isla contraída: a la izquierda del notch la portada y las barras de música, a la derecha el agente.
 //  En monitores sin notch, la hora del sistema va centrada.
 //
 
@@ -21,11 +21,16 @@ struct CollapsedIslandView: View {
 
     private var ears: some View {
         HStack(spacing: 0) {
-            // Oreja izquierda: barras de música y/o cuenta atrás del temporizador.
+            // Oreja izquierda: portada y barras de música, y/o cuenta atrás del temporizador.
             HStack(spacing: 6) {
                 if model.showsMusicEar, let info = model.nowPlaying.info {
-                    MusicBarsView(isPlaying: info.isPlaying, height: 13)
-                        .transition(.scale.combined(with: .opacity))
+                    HStack(spacing: 5) {
+                        if let artwork = info.artwork {
+                            EarArtwork(image: artwork, size: model.notchSize.height - 12)
+                        }
+                        MusicBarsView(isPlaying: info.isPlaying, height: 13)
+                    }
+                    .transition(.scale.combined(with: .opacity))
                 }
                 if model.showsTimerEar {
                     TimerEar()
@@ -44,6 +49,24 @@ struct CollapsedIslandView: View {
             }
             .frame(width: model.earWidth)
         }
+    }
+}
+
+/// Miniatura de la portada para la oreja. Al cambiar de canción, la nueva entra con un fundido
+/// (`.id` hace que SwiftUI la trate como una vista distinta y aplique la transición).
+struct EarArtwork: View {
+    let image: NSImage
+    let size: CGFloat
+
+    var body: some View {
+        Image(nsImage: image)
+            .resizable()
+            .interpolation(.medium) // la portada original es grande: suavizado al reducirla
+            .aspectRatio(contentMode: .fill)
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .id(ObjectIdentifier(image))
+            .transition(.opacity)
     }
 }
 
