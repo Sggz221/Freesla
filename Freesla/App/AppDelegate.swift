@@ -44,6 +44,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// solo cuando pasas el ratón por encima y lo sacas, repites el atajo o vence `pinDeadline`.
     private var pinnedOpen = false
     private var pinDeadline: Date?
+    /// Pantalla en la que está la isla.
+    private var currentScreen: NSScreen?
+    /// La isla está escondida porque hay algo a pantalla completa en su pantalla.
+    private var hiddenForFullScreen = false
+    private var lastFullScreenCheck = Date.distantPast
 
     /// SMAppService no dice a qué ruta apunta el registro, así que guardamos la ruta con la que
     /// nos registramos. Si la app ahora corre desde otra (p. ej. se movió a /Applications) y el
@@ -120,7 +125,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         observers.append(NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.place(on: NSScreen.underMouse) }
+            MainActor.assumeIsolated {
+                self?.place(on: NSScreen.underMouse)
+                self?.recheckFullScreenAfterTransition()
+            }
+        })
+        // Cambio de Space: entrar o salir de una app a pantalla completa (botón verde, vídeo de YouTube...).
+        observers.append(NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.updateFullScreenVisibility()
+                self?.recheckFullScreenAfterTransition()
+            }
         })
         // Monitor conectado/desconectado o cambio de resolución.
         observers.append(NotificationCenter.default.addObserver(
@@ -175,6 +192,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Abre la isla sola (batería baja, temporizador terminado) y la deja abierta unos segundos.
     private func openForAlert() {
+        guard !hiddenForFullScreen else { return } // en pantalla completa solo interrumpen los permisos
         model.expand()
         pin(for: TimeInterval(UserDefaults.standard.value(Setting.autoOpenSeconds)))
     }
@@ -220,10 +238,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func place(on screen: NSScreen?) {
         guard let screen, let panel else { return }
+        currentScreen = screen
         model.notchSize = screen.notchSize
         model.hasNotch = screen.hasNotch
         panel.move(to: screen)
+        updateFullScreenVisibility()
         trackMouse()
+    }
+
+    // MARK: - Pantalla completa
+
+    /// Esconde la isla si hay algo a pantalla completa en su pantalla (vídeo, presentación, juego...).
+    /// Sigue viéndose mientras esté abierta: así aparece si llega un permiso de un agente (se abre sola)
+    /// o si la abres con el atajo, y se vuelve a esconder al cerrarse.
+    private func updateFullScreenVisibility() {
+        guard let panel, let screen = currentScreen else { return }
+        lastFullScreenCheck = .now
+        let hide = !model.isExpanded && FullScreenDetector.isFullScreen(on: screen)
+        guard hide != hiddenForFullScreen else { return }
+        hiddenForFullScreen = hide
+        if hide {
+            panel.orderOut(nil) // fuera de pantalla: ni se dibuja ni recibe clics
+        } else {
+            panel.orderFrontRegardless()
+            trackMouse()
+        }
+    }
+
+    /// Las transiciones de pantalla completa (y de Space) tardan casi un segundo en terminar: hasta entonces
+    /// la lista de ventanas aún no refleja el resultado. Se vuelve a mirar al acabar.
+    private func recheckFullScreenAfterTransition() {
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(0.9))
+            self?.updateFullScreenVisibility()
+        }
+    }
+
+    /// Hay casos sin aviso del sistema (una presentación que empieza o acaba sin cambiar de Space o de app):
+    /// los cubre el ratón. Al moverlo se vuelve a mirar, como mucho una vez por segundo.
+    private func updateFullScreenVisibilityIfStale() {
+        guard Date.now.timeIntervalSince(lastFullScreenCheck) >= 1 else { return }
+        updateFullScreenVisibility()
     }
 
     // MARK: - Ratón
@@ -241,7 +296,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged,
                                              .leftMouseDown, .leftMouseUp]
         if let global = NSEvent.addGlobalMonitorForEvents(matching: events, handler: { [weak self] _ in
-            MainActor.assumeIsolated { self?.trackMouse() }
+            MainActor.assumeIsolated {
+                self?.updateFullScreenVisibilityIfStale()
+                self?.trackMouse()
+            }
         }) {
             mouseMonitors.append(global)
         }
@@ -268,6 +326,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             _ = model.permission.current
         } onChange: { [weak self] in
             Task { @MainActor in
+                self?.updateFullScreenVisibility() // p. ej. se cierra la isla con un vídeo a pantalla completa
                 self?.trackMouse()
                 self?.observeIslandState()
             }
@@ -292,7 +351,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func trackMouse() {
-        guard let panel else { return }
+        guard let panel, !hiddenForFullScreen else { return }
         let mouse = NSEvent.mouseLocation
         var rect = islandRect(in: panel.frame)
         rect.size.height += 2 // incluye el borde superior de la pantalla (contains() lo excluye)

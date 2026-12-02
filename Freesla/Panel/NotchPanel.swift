@@ -19,7 +19,9 @@ final class NotchPanel: NSPanel {
             backing: .buffered,
             defer: false
         )
-        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle] // en todos los Spaces, fuera de ⌘`; sin fullScreenAuxiliary a propósito
+        // En todos los Spaces (también los de pantalla completa, para poder mostrar un permiso encima) y fuera de ⌘`.
+        // En pantalla completa la escondemos nosotros (ver `FullScreenDetector`).
+        collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
         isOpaque = false // la ventana puede tener zonas transparentes
         backgroundColor = .clear
         hasShadow = false
