@@ -80,7 +80,10 @@ final class MusicBarsNSView: NSView {
         // Solo se rehacen las animaciones si cambia algo que les afecte (SwiftUI llama aquí a menudo).
         guard state?.isPlaying != isPlaying || state?.height != height else { return }
         state = (isPlaying, height)
+        startAnimations(isPlaying: isPlaying)
+    }
 
+    private func startAnimations(isPlaying: Bool) {
         for (index, bar) in bars.enumerated() {
             bar.removeAllAnimations()
             guard isPlaying else {
@@ -98,6 +101,14 @@ final class MusicBarsNSView: NSView {
             animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             bar.add(animation, forKey: "bounce")
         }
+    }
+
+    /// Como en `PulsingImageNSView`: al esconder y volver a mostrar el panel (pantalla completa) o al mover la
+    /// vista de ventana, AppKit puede quitar las animaciones de las capas y las barras se quedaban quietas.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard window != nil, let isPlaying = state?.isPlaying else { return }
+        startAnimations(isPlaying: isPlaying)
     }
 }
 

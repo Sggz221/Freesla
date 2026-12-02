@@ -38,7 +38,7 @@
 
 ### Option 1: Download a release
 
-1. Download `Freesla-0.8.0.dmg` from [Releases](https://github.com/Sggz221/Freesla/releases) and open it.
+1. Download `Freesla-0.8.1.dmg` from [Releases](https://github.com/Sggz221/Freesla/releases) and open it.
 2. Drag `Freesla` to the `Applications` folder in the window (required for reliable launch at login).
 3. The app is signed with a development certificate but **not notarized**, so macOS will block it the first time. Remove the quarantine attribute and open it:
 

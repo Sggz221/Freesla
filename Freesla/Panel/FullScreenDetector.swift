@@ -7,7 +7,8 @@
 //  macOS no tiene una API pública para preguntarlo, así que miramos la lista de ventanas visibles
 //  (`CGWindowListCopyWindowInfo`; para tamaños, capas y dueños no hace falta ningún permiso):
 //  - Una ventana que tapa la pantalla entera, barra de menús incluida: presentaciones, juegos y apps
-//    a pantalla completa en pantallas sin notch.
+//    a pantalla completa en pantallas sin notch. Si es una ventana normal (capa 0), solo cuenta si la barra
+//    de menús no se ve: algunas apps maximizadas (Discord) ocupan también su hueco sin estar a pantalla completa.
 //  - En pantallas con notch, las apps a pantalla completa se quedan debajo del notch, a la misma altura
 //    que una ventana maximizada. La diferencia es que en pantalla completa macOS esconde la barra de
 //    menús (una ventana de capa 24 de "Window Server"): si no está, es pantalla completa.
@@ -29,12 +30,21 @@ enum FullScreenDetector {
               let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
                 as? [[String: Any]] else { return false }
         // Coordenadas de la lista de ventanas: origen arriba a la izquierda de la pantalla principal (al revés que NSScreen).
-        let display = CGDisplayBounds(displayID)
-        let ownPID = ProcessInfo.processInfo.processIdentifier
+        return isFullScreen(windows: windows, display: CGDisplayBounds(displayID), notchHeight: screen.safeAreaInsets.top,
+                            ownPID: ProcessInfo.processInfo.processIdentifier)
+    }
+
+    /// La decisión, sin tocar el sistema (los tests le pasan listas de ventanas inventadas).
+    /// - Una ventana **por encima** de la barra de menús que tapa la pantalla (presentación, juego): pantalla completa.
+    /// - Una ventana **normal** que tapa la pantalla, o todo menos la franja del notch: solo si la barra de menús no
+    ///   se ve. Hay apps (Discord, otras de Electron) que al maximizarlas ocupan también el hueco de la barra de menús
+    ///   aunque esta siga encima; contarlas como pantalla completa escondía la isla y dejaba de recibir clics.
+    static func isFullScreen(windows: [[String: Any]], display: CGRect, notchHeight: CGFloat, ownPID: Int32) -> Bool {
         let tolerance: CGFloat = 1
 
         var menuBarVisible = false
-        var coversAll = false // tapa la pantalla entera
+        var coversAllFromAbove = false // tapa la pantalla entera, barra de menús incluida
+        var coversAllBelow = false // tapa la pantalla entera, pero por debajo de la barra de menús
         var coversBelowNotch = false // tapa todo menos la franja del notch
 
         for window in windows {
@@ -57,11 +67,11 @@ enum FullScreenDetector {
                 && bounds.maxY >= display.maxY - tolerance
             guard fillsWidthAndBottom else { continue }
             if bounds.minY <= display.minY + tolerance {
-                coversAll = true
-            } else if screen.safeAreaInsets.top > 0, bounds.minY <= display.minY + screen.safeAreaInsets.top + tolerance {
+                if layer > menuBarLayer { coversAllFromAbove = true } else { coversAllBelow = true }
+            } else if notchHeight > 0, bounds.minY <= display.minY + notchHeight + tolerance {
                 coversBelowNotch = true
             }
         }
-        return coversAll || (coversBelowNotch && !menuBarVisible)
+        return coversAllFromAbove || ((coversAllBelow || coversBelowNotch) && !menuBarVisible)
     }
 }
