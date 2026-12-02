@@ -8,6 +8,12 @@ El usuario viene de .NET/C# y está aprendiendo Swift: al implementar, explica b
 - Aislamiento por defecto `MainActor` (`SWIFT_DEFAULT_ACTOR_ISOLATION`).
 - Compilar para comprobar: `xcodebuild -scheme Freesla -configuration Debug build`
   (los avisos de SourceKit tipo "Cannot find X in scope" suelen ser del indexado; manda el resultado del build).
+- Tests: `xcodebuild test -scheme Freesla -destination 'platform=macOS'` (Swift Testing, carpeta `FreeslaTests/`,
+  también con ⌘U en Xcode). La app hace de anfitrión, pero con los tests no arranca nada (`AppDelegate.isRunningTests`):
+  ni panel, ni adaptador de música, ni scripts de hooks. Los tests nunca tocan archivos reales del usuario: lo que lee o
+  escribe en disco recibe una ruta temporal (p. ej. `AgentHookInstaller(kind:settingsURL:)`, `LogScanner(root:)`).
+  Cuando la lógica depende de procesos o red, sepárala en un tipo puro que se pueda probar (`AdapterRestartPolicy`,
+  `ClaudeUsageService.interpret`).
 - Isla expandida = categorías (`Island/IslandCategory.swift`, vistas en `Island/Categories/`). Funciones nuevas van
   dentro de una categoría existente; no crear una categoría por función.
 - Agentes de código (`Services/Agents/`): Claude Code y Codex usan el mismo sistema de hooks, así que el estado

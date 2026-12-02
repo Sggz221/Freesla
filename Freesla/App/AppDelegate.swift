@@ -69,7 +69,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// true si la app se ha lanzado para pasar los tests (Xcode la usa de anfitrión: ver el target FreeslaTests).
+    private static var isRunningTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            || ProcessInfo.processInfo.environment["XCTestSessionIdentifier"] != nil
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // En los tests no se arranca nada: ni el panel ni el adaptador de música (que mataría al de la Freesla
+        // que tengas abierta) ni los scripts de los hooks.
+        guard !Self.isRunningTests else { return }
         refreshLoginItemRegistration()
         let panel = NotchPanel()
         let hostingView = FirstMouseHostingView(rootView: IslandView().environment(model))
@@ -159,6 +168,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        guard !Self.isRunningTests else { return } // borraría el PID del adaptador de tu Freesla
         model.nowPlaying.stop()
     }
 

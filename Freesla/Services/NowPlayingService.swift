@@ -59,21 +59,14 @@ final class NowPlayingService {
     @ObservationIgnored private var frameworkURL: URL?
     @ObservationIgnored private var state: [String: Any] = [:]
     @ObservationIgnored private var artwork: NSImage?
-    @ObservationIgnored private var restartDelay: TimeInterval = 1
     @ObservationIgnored private var stopped = false
     /// Cuándo se lanzó el adaptador actual y si ya ha mandado algún dato válido.
     @ObservationIgnored private var launchedAt: Date?
     @ObservationIgnored private var receivedData = false
-    /// Veces seguidas que el adaptador ha muerto nada más arrancar sin mandar nada.
-    @ObservationIgnored private var earlyFailures = 0
+    /// Decide si relanzar el adaptador cuando muere, y cuándo.
+    @ObservationIgnored private var restartPolicy = AdapterRestartPolicy()
     /// Últimas líneas de error del adaptador (para el log; ver `processEnded`).
     @ObservationIgnored private var errorOutput = ErrorTail()
-
-    /// Tras estas muertes seguidas al arrancar, se deja de intentar: lo normal es que se haya roto
-    /// (p. ej. una actualización de macOS cerró la API privada) y relanzarlo solo gastaría recursos.
-    private static let maxEarlyFailures = 5
-    /// Si muere antes de este tiempo y sin mandar nada, cuenta como fallo al arrancar.
-    private static let earlyFailureWindow: TimeInterval = 10
 
     private static let perl = URL(fileURLWithPath: "/usr/bin/perl")
     private var scriptURL: URL? { Bundle.main.url(forResource: "mediaremote-adapter", withExtension: "pl") }
@@ -84,8 +77,7 @@ final class NowPlayingService {
         stopped = false
         isAvailable = true
         unavailableReason = nil
-        earlyFailures = 0
-        restartDelay = 1
+        restartPolicy = AdapterRestartPolicy()
         guard let script = scriptURL, let framework = Self.installFramework() else {
             markUnavailable("No se pudo preparar el adaptador de música")
             return
@@ -228,18 +220,20 @@ final class NowPlayingService {
         info = nil
         state = [:]
 
-        let diedEarly = !receivedData && Date.now.timeIntervalSince(launchedAt ?? .distantPast) < Self.earlyFailureWindow
-        earlyFailures = diedEarly ? earlyFailures + 1 : 0
+        let uptime = Date.now.timeIntervalSince(launchedAt ?? .distantPast)
+        let decision = restartPolicy.processEnded(receivedData: receivedData, uptime: uptime)
         let lastError = errorOutput.text
-        NSLog("Freesla: el adaptador de música terminó\(diedEarly ? " al arrancar (\(earlyFailures)/\(Self.maxEarlyFailures))" : "")\(lastError.isEmpty ? "" : ": \(lastError)")")
-        if earlyFailures >= Self.maxEarlyFailures {
+        NSLog("Freesla: el adaptador de música terminó tras \(Int(uptime)) s\(lastError.isEmpty ? "" : ": \(lastError)")")
+
+        let delay: TimeInterval
+        switch decision {
+        case .giveUp:
             markUnavailable("El adaptador de música deja de funcionar al arrancar. Puede que una actualización de macOS lo haya roto.")
             return
+        case .restart(let after):
+            delay = after
         }
-
         guard let script = scriptURL, let framework = frameworkURL else { return }
-        let delay = restartDelay
-        restartDelay = min(restartDelay * 2, 60)
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, !self.stopped, self.process == nil else { return }
@@ -251,9 +245,8 @@ final class NowPlayingService {
     private func handle(line: Data) {
         guard let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
               let payload = object["payload"] as? [String: Any] else { return }
-        restartDelay = 1
+        if !receivedData { restartPolicy.receivedData() }
         receivedData = true
-        earlyFailures = 0
 
         // Con `diff = true` solo llegan los campos que cambian (y NSNull = campo eliminado).
         if object["diff"] as? Bool == true {
@@ -335,6 +328,40 @@ final class NowPlayingService {
         guard ditto.terminationStatus == 0 else { return nil }
         try? stamp.write(to: stampURL, atomically: true, encoding: .utf8)
         return framework
+    }
+}
+
+/// Qué hacer cuando muere el adaptador de música. Es un `struct` sin dependencias para poder probarlo sin procesos.
+/// - Se relanza con espera creciente: 1 s, 2 s, 4 s... hasta 60 s. Cuando vuelve a mandar datos, la espera vuelve a 1 s.
+/// - Si muere `maxEarlyFailures` veces seguidas nada más arrancar (antes de `earlyFailureWindow` y sin mandar nada),
+///   se da por roto: lo normal es que una actualización de macOS haya cerrado la API privada, y relanzarlo
+///   solo gastaría recursos.
+nonisolated struct AdapterRestartPolicy {
+    enum Decision: Equatable {
+        case restart(after: TimeInterval)
+        case giveUp
+    }
+
+    static let maxEarlyFailures = 5
+    static let earlyFailureWindow: TimeInterval = 10
+    static let maxDelay: TimeInterval = 60
+
+    private(set) var earlyFailures = 0
+    private var nextDelay: TimeInterval = 1
+
+    /// El adaptador ha mandado su primer dato válido: funciona, así que se olvidan los fallos.
+    mutating func receivedData() {
+        earlyFailures = 0
+        nextDelay = 1
+    }
+
+    mutating func processEnded(receivedData: Bool, uptime: TimeInterval) -> Decision {
+        let diedEarly = !receivedData && uptime < Self.earlyFailureWindow
+        earlyFailures = diedEarly ? earlyFailures + 1 : 0
+        if earlyFailures >= Self.maxEarlyFailures { return .giveUp }
+        let delay = nextDelay
+        nextDelay = min(nextDelay * 2, Self.maxDelay)
+        return .restart(after: delay)
     }
 }
 

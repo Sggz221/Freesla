@@ -52,6 +52,8 @@ actor LogScanner {
         var lastRequestTime: Date?
     }
 
+    /// Carpeta con los logs (`~/.claude/projects`; los tests usan una temporal).
+    private let root: URL
     private var files: [String: FileState] = [:]
     /// Respuestas por requestId: Claude Code escribe una línea por bloque de contenido, con el
     /// mismo uso repetido, así que hay que deduplicar.
@@ -62,8 +64,11 @@ actor LogScanner {
         return formatter
     }()
 
+    init(root: URL = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude/projects")) {
+        self.root = root
+    }
+
     func scan() -> UsageSnapshot {
-        let root = FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude/projects")
         let cutoff = Date.now.addingTimeInterval(-8 * 86_400)
         let keys: [URLResourceKey] = [.contentModificationDateKey, .fileSizeKey]
 

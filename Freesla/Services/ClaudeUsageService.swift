@@ -108,13 +108,21 @@ final class ClaudeUsageService {
 
         let (data, response) = try await URLSession.shared.data(for: request)
         let http = response as? HTTPURLResponse
-        let status = http?.statusCode ?? 0
+        let windows = try interpret(status: http?.statusCode ?? 0,
+                                    retryAfter: http?.value(forHTTPHeaderField: "Retry-After"),
+                                    data: data)
+        return (windows, plan)
+    }
+
+    /// Convierte la respuesta del endpoint en ventanas de uso, o en un error con un mensaje claro.
+    /// Aparte de `fetch` para poder probarla sin red.
+    nonisolated static func interpret(status: Int, retryAfter: String?, data: Data) throws -> [UsageWindow] {
         switch status {
         case 200: break
         case 401: throw UsageError(message: "Token caducado: abre Claude Code")
         case 429:
-            let wait = http?.value(forHTTPHeaderField: "Retry-After").flatMap(TimeInterval.init)
-            throw UsageError(message: "Demasiadas consultas: se reintentará más tarde", retryAfter: wait)
+            throw UsageError(message: "Demasiadas consultas: se reintentará más tarde",
+                             retryAfter: retryAfter.flatMap(TimeInterval.init))
         // El endpoint no está documentado: si desaparece o cambia, decirlo en vez de un código suelto.
         case 400, 404, 410: throw UsageError(message: "El servicio de uso de Claude ha cambiado (error \(status))")
         case 500...: throw UsageError(message: "El servicio de uso de Claude no responde (error \(status))")
@@ -132,7 +140,7 @@ final class ClaudeUsageService {
         guard looksLikeUsage else {
             throw UsageError(message: "Respuesta de uso no reconocida: puede que haya cambiado")
         }
-        return (UsageWindow.sorted(windows), plan)
+        return UsageWindow.sorted(windows)
     }
 
     private nonisolated static func window(key: String, value: Any) -> UsageWindow? {

@@ -26,15 +26,23 @@ import Foundation
 
 struct AgentHookInstaller {
     let kind: AgentKind
+    /// Otro archivo en vez del del agente (los tests usan uno temporal para no tocar el de verdad).
+    private let customSettingsURL: URL?
+
+    init(kind: AgentKind, settingsURL: URL? = nil) {
+        self.kind = kind
+        self.customSettingsURL = settingsURL
+    }
 
     /// Instaladores de todos los agentes, en el orden de `AgentKind`.
-    static let all = AgentKind.allCases.map(AgentHookInstaller.init)
+    static let all = AgentKind.allCases.map { AgentHookInstaller(kind: $0) }
 
     /// Archivo de configuración del agente donde van los hooks.
     var settingsURL: URL {
+        if let customSettingsURL { return customSettingsURL }
         switch kind {
-        case .claude: URL.homeDirectory.appending(path: ".claude/settings.json")
-        case .codex: URL.homeDirectory.appending(path: ".codex/hooks.json")
+        case .claude: return URL.homeDirectory.appending(path: ".claude/settings.json")
+        case .codex: return URL.homeDirectory.appending(path: ".codex/hooks.json")
         }
     }
 
@@ -80,7 +88,10 @@ struct AgentHookInstaller {
         try update { hooks in
             var list = Self.entries(hooks, "PermissionRequest").filter { !Self.isPermissionEntry($0) }
             if enable {
-                Self.writeScripts(waitSeconds: UserDefaults.standard.value(Setting.permissionWaitSeconds))
+                // Con un archivo de pruebas no se tocan los scripts de verdad.
+                if customSettingsURL == nil {
+                    Self.writeScripts(waitSeconds: UserDefaults.standard.value(Setting.permissionWaitSeconds))
+                }
                 list.append(Self.entry(command: "\(Self.permissionCommand) \(kind.rawValue)", timeout: Self.permissionTimeout))
             }
             hooks["PermissionRequest"] = list.isEmpty ? nil : list
