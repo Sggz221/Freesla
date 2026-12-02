@@ -3,6 +3,22 @@
     <channel>
         <title>Freesla</title>
         <item>
+            <title>0.8.1</title>
+            <pubDate>Wed, 02 Dec 2026 16:58:05 +0100</pubDate>
+            <sparkle:version>0.8.1</sparkle:version>
+            <sparkle:shortVersionString>0.8.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.6</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description sparkle:format="markdown"><![CDATA[What's new:
+
+- **Clicking the island works again**: with some apps maximized (Discord and other Electron apps), Freesla mistook them for full screen, so clicking the notch did nothing and only the keyboard shortcut opened the island. Now it opens with a click as usual.
+- **Music bars**: the animated bars next to the album art no longer freeze after the island is hidden and shown again.
+
+Freesla isn't notarized yet. For a fresh install, after moving it to /Applications, run `xattr -dr com.apple.quarantine /Applications/Freesla.app` (Sparkle updates don't need it).
+]]></description>
+            <enclosure url="https://github.com/Sggz221/Freesla/releases/download/v0.8.1/Freesla-0.8.1.dmg" length="3270317" type="application/octet-stream" sparkle:edSignature="J+Q3aVUmoKG50/VheX1z+j6cktPOLiYkqtjOZsJvg/0TbwMQqMc3PdkGddZ7W8NdR5XAcizdbKCSJbK1EeeiAQ=="/>
+        </item>
+        <item>
             <title>0.8.0</title>
             <pubDate>Wed, 02 Dec 2026 14:45:13 +0100</pubDate>
             <sparkle:version>0.8.0</sparkle:version>
