@@ -23,7 +23,7 @@ nonisolated enum Fmt {
     static func remaining(until date: Date?) -> String {
         guard let date else { return "—" }
         let seconds = date.timeIntervalSinceNow
-        return seconds > 60 ? duration(seconds) : "ahora"
+        return seconds > 60 ? duration(seconds) : String(localized: "ahora")
     }
 
     /// Duración aproximada: "2 h 10 min", "3 d 4 h", "5 min".
@@ -32,9 +32,10 @@ nonisolated enum Fmt {
         let days = seconds / 86_400
         let hours = seconds % 86_400 / 3600
         let minutes = seconds % 3600 / 60
-        if days > 0 { return "\(days) d \(hours) h" }
-        if hours > 0 { return "\(hours) h \(minutes) min" }
-        return "\(minutes) min"
+        // Con `String(localized:)` cada idioma decide el formato ("2 d 4 h" en español, "2d 4h" en inglés).
+        if days > 0 { return String(localized: "\(days) d \(hours) h") }
+        if hours > 0 { return String(localized: "\(hours) h \(minutes) min") }
+        return String(localized: "\(minutes) min")
     }
 
     /// Bytes con la unidad que toque: "512 KB", "12,3 GB" (base 1024, como Monitor de Actividad).

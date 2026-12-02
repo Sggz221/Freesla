@@ -73,13 +73,13 @@ struct TimerView: View {
             Rectangle().fill(.white.opacity(0.12)).frame(width: 1, height: 36)
 
             HStack(spacing: 6) {
-                iconButton("minus", help: "Menos tiempo") { customMinutes = customMinutes <= 5 ? max(1, customMinutes - 1) : customMinutes - 5 }
+                iconButton("minus", help: String(localized: "Menos tiempo")) { customMinutes = customMinutes <= 5 ? max(1, customMinutes - 1) : customMinutes - 5 }
                 Text("\(customMinutes) min")
                     .font(.system(size: 12, weight: .semibold))
                     .monospacedDigit()
                     .frame(width: 52)
-                iconButton("plus", help: "Más tiempo") { customMinutes = min(240, customMinutes < 5 ? customMinutes + 1 : customMinutes + 5) }
-                iconButton("play.fill", help: "Iniciar") { timer.start(minutes: customMinutes, kind: .custom) }
+                iconButton("plus", help: String(localized: "Más tiempo")) { customMinutes = min(240, customMinutes < 5 ? customMinutes + 1 : customMinutes + 5) }
+                iconButton("play.fill", help: String(localized: "Iniciar")) { timer.start(minutes: customMinutes, kind: .custom) }
             }
         }
         .padding(.horizontal, 12)
@@ -103,18 +103,18 @@ struct TimerView: View {
                         .font(.system(size: 24, weight: .semibold))
                         .monospacedDigit()
                         .foregroundStyle(timer.state == .paused ? .secondary : .primary)
-                    Text(timer.state == .paused ? "\(timer.kind.title) · en pausa" : timer.kind.title)
+                    Text(timer.state == .paused ? String(localized: "\(timer.kind.title) · en pausa") : timer.kind.title)
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                 }
 
                 Spacer(minLength: 0)
 
-                iconButton(timer.state == .paused ? "play.fill" : "pause.fill", help: timer.state == .paused ? "Reanudar" : "Pausa") {
+                iconButton(timer.state == .paused ? "play.fill" : "pause.fill", help: timer.state == .paused ? String(localized: "Reanudar") : String(localized: "Pausa")) {
                     timer.state == .paused ? timer.resume() : timer.pause()
                 }
-                iconButton("plus.circle", help: "Añadir 1 minuto") { timer.addMinute() }
-                iconButton("stop.fill", help: "Cancelar") { timer.reset() }
+                iconButton("plus.circle", help: String(localized: "Añadir 1 minuto")) { timer.addMinute() }
+                iconButton("stop.fill", help: String(localized: "Cancelar")) { timer.reset() }
             }
             .padding(.horizontal, 14)
         }
@@ -131,14 +131,15 @@ struct TimerView: View {
                     timer.start(minutes: breakMinutes, kind: .rest)
                 }
             }
-            iconButton("xmark", help: "Cerrar") { timer.reset() }
+            iconButton("xmark", help: String(localized: "Cerrar")) { timer.reset() }
         }
         .padding(.horizontal, 14)
     }
 
     // MARK: Piezas
 
-    private func presetButton(_ title: String, minutes: Int, systemImage: String, action: @escaping () -> Void) -> some View {
+    // `LocalizedStringKey`: el título se busca en el catálogo de idiomas (con `String`, `Text` lo mostraría tal cual).
+    private func presetButton(_ title: LocalizedStringKey, minutes: Int, systemImage: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: systemImage).font(.system(size: 12))

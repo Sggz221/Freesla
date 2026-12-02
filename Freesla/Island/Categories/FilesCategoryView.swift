@@ -24,8 +24,8 @@ struct FilesCategoryView: View {
         VStack(alignment: .leading, spacing: 6) {
             if showClipboard {
                 SubTabPicker(selection: $model.filesTab, tabs: [
-                    SubTab(value: .shelf, title: "Estante", systemImage: "tray.fill"),
-                    SubTab(value: .clipboard, title: "Portapapeles", systemImage: "doc.on.clipboard.fill"),
+                    SubTab(value: .shelf, title: String(localized: "Estante"), systemImage: "tray.fill"),
+                    SubTab(value: .clipboard, title: String(localized: "Portapapeles"), systemImage: "doc.on.clipboard.fill"),
                 ])
             }
             switch model.filesTab {
@@ -140,7 +140,7 @@ struct AirDropZone: View {
         }
         .buttonStyle(.plain)
         .disabled(!hasItems && !isTargeted)
-        .help(hasItems ? "Enviar el estante por AirDrop" : "Suelta archivos aquí para enviarlos por AirDrop")
+        .help(hasItems ? String(localized: "Enviar el estante por AirDrop") : String(localized: "Suelta archivos aquí para enviarlos por AirDrop"))
         .dropDestination(for: URL.self) { urls, _ in
             AirDropSender.send(urls)
         } isTargeted: { targeted in

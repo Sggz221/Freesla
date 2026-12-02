@@ -53,7 +53,7 @@ struct NowPlayingCard: View {
                     // La música depende de una API privada de macOS: si se rompe, se dice claro y se puede reintentar.
                     VStack(alignment: .leading, spacing: 6) {
                         Text("La música no funciona").font(.system(size: 15, weight: .semibold))
-                        Text(model.nowPlaying.unavailableReason ?? "Adaptador de música no disponible")
+                        Text(model.nowPlaying.unavailableReason ?? String(localized: "Adaptador de música no disponible"))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
@@ -165,16 +165,16 @@ struct PlaybackControls: View {
                 .gesture(TapGesture(count: 2).onEnded { player.previousTrack() }
                     .exclusively(before: TapGesture().onEnded { player.restartTrack() }))
                 .help("Clic: volver al inicio · Doble clic: canción anterior")
-            ControlButton(systemImage: "gobackward.10", help: "Retroceder \(Int(Self.skipSeconds)) s") {
+            ControlButton(systemImage: "gobackward.10", help: String(localized: "Retroceder \(Int(Self.skipSeconds)) s")) {
                 player.skip(by: -Self.skipSeconds)
             }
-            ControlButton(systemImage: isPlaying ? "pause.fill" : "play.fill", help: isPlaying ? "Pausa" : "Reproducir", size: 20) {
+            ControlButton(systemImage: isPlaying ? "pause.fill" : "play.fill", help: isPlaying ? String(localized: "Pausa") : String(localized: "Reproducir"), size: 20) {
                 player.togglePlayPause()
             }
-            ControlButton(systemImage: "goforward.10", help: "Avanzar \(Int(Self.skipSeconds)) s") {
+            ControlButton(systemImage: "goforward.10", help: String(localized: "Avanzar \(Int(Self.skipSeconds)) s")) {
                 player.skip(by: Self.skipSeconds)
             }
-            ControlButton(systemImage: "forward.end.fill", help: "Siguiente canción") { player.nextTrack() }
+            ControlButton(systemImage: "forward.end.fill", help: String(localized: "Siguiente canción")) { player.nextTrack() }
         }
         .padding(.top, 2)
     }

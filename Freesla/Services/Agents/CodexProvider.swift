@@ -64,7 +64,7 @@ final class CodexProvider: AgentProvider {
             if result.snapshot != stats { stats = result.snapshot }
             if result.windows != windows { windows = result.windows }
             plan = AgentPlan.displayName(result.plan)
-            usageProblem = result.windows.isEmpty ? "Usa Codex para ver tus límites" : nil
+            usageProblem = result.windows.isEmpty ? String(localized: "Usa Codex para ver tus límites") : nil
         }
     }
 }
@@ -217,7 +217,7 @@ actor CodexLogScanner {
         if resetsAt == nil, let seconds = (window["resets_in_seconds"] as? NSNumber)?.doubleValue {
             resetsAt = Date.now.addingTimeInterval(seconds) // aproximado: cuenta desde que se leyó
         }
-        let title = minutes.map(UsageWindow.title(forMinutes:)) ?? (key == "primary" ? "Principal" : key.capitalized)
+        let title = minutes.map(UsageWindow.title(forMinutes:)) ?? (key == "primary" ? String(localized: "Principal") : key.capitalized)
         let utilization = (resetsAt ?? .distantFuture) < .now ? 0 : used
         return UsageWindow(id: key, title: title, minutes: minutes, utilization: utilization, resetsAt: resetsAt)
     }

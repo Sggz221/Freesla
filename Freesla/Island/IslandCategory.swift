@@ -29,11 +29,11 @@ enum IslandCategory: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .media: "Música"
-        case .files: "Archivos"
-        case .tools: "Herramientas"
-        case .system: "Sistema"
-        case .agents: "Agentes"
+        case .media: String(localized: "Música")
+        case .files: String(localized: "Archivos")
+        case .tools: String(localized: "Herramientas")
+        case .system: String(localized: "Sistema")
+        case .agents: String(localized: "Agentes")
         }
     }
 

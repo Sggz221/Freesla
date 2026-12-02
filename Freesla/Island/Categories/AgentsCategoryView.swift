@@ -25,7 +25,7 @@ struct AgentsCategoryView: View {
         let agents = model.visibleAgents
         VStack(alignment: .leading, spacing: 8) {
             SubTabPicker(selection: $model.agentsTab, tabs:
-                [SubTab(value: AgentsTab.sessions, title: "Sesiones", systemImage: "list.bullet")]
+                [SubTab(value: AgentsTab.sessions, title: String(localized: "Sesiones"), systemImage: "list.bullet")]
                 + agents.map { SubTab(value: AgentsTab.agent($0), title: $0.displayName, systemImage: "gauge.with.dots.needle.33percent") })
 
             switch model.agentsTab {
@@ -74,7 +74,7 @@ private struct SessionRow: View {
         HStack(spacing: 10) {
             AgentLogoImage(kind: session.kind).frame(width: 16, height: 16)
             VStack(alignment: .leading, spacing: 1) {
-                Text(session.project ?? "Sesión").font(.system(size: 12, weight: .semibold))
+                Text(session.project ?? String(localized: "Sesión")).font(.system(size: 12, weight: .semibold))
                 Text(session.kind.displayName).font(.system(size: 10)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
@@ -136,18 +136,18 @@ private struct AgentUsageDetail: View {
             HStack(spacing: 10) {
                 ForEach(windows) { PercentTile(window: $0) }
                 if windows.isEmpty {
-                    StatTile(title: "Límites", value: "—", detail: "sin datos del plan")
+                    StatTile(title: String(localized: "Límites"), value: "—", detail: String(localized: "sin datos del plan"))
                 }
                 StatTile(
-                    title: "Esta sesión",
+                    title: String(localized: "Esta sesión"),
                     value: session.map { Fmt.tokens($0.total) } ?? "—",
-                    detail: session.map { "\($0.project) · salida \(Fmt.tokens($0.output))" } ?? "Sin sesiones"
+                    detail: session.map { String(localized: "\($0.project) · salida \(Fmt.tokens($0.output))") } ?? String(localized: "Sin sesiones")
                 )
                 if windows.count < 3 {
                     StatTile(
-                        title: "Salida",
+                        title: String(localized: "Salida"),
                         value: session?.lastResponseRate.map { "\(Int($0.rounded())) tok/s" } ?? "—",
-                        detail: session?.averageRate.map { "media \(Int($0.rounded())) tok/s" } ?? "última respuesta"
+                        detail: session?.averageRate.map { String(localized: "media \(Int($0.rounded())) tok/s") } ?? String(localized: "última respuesta")
                     )
                 }
             }
@@ -194,11 +194,11 @@ private struct TokensChart: View {
             .frame(maxWidth: .infinity)
 
             VStack(alignment: .leading, spacing: 8) {
-                Metric(title: "Hoy", value: Fmt.tokens(snapshot.today?.tokens ?? 0), detail: "salida \(Fmt.tokens(snapshot.today?.output ?? 0))")
-                Metric(title: "7 días", value: Fmt.tokens(snapshot.weekTokens), detail: nil)
+                Metric(title: String(localized: "Hoy"), value: Fmt.tokens(snapshot.today?.tokens ?? 0), detail: String(localized: "salida \(Fmt.tokens(snapshot.today?.output ?? 0))"))
+                Metric(title: String(localized: "7 días"), value: Fmt.tokens(snapshot.weekTokens), detail: nil)
                 if let session = snapshot.session {
-                    Metric(title: "Sesión", value: session.started.formatted(date: .omitted, time: .shortened),
-                           detail: "caché \(Fmt.tokens(session.cacheRead + session.cacheCreation))")
+                    Metric(title: String(localized: "Sesión"), value: session.started.formatted(date: .omitted, time: .shortened),
+                           detail: String(localized: "caché \(Fmt.tokens(session.cacheRead + session.cacheCreation))"))
                 }
             }
             .frame(width: 120, alignment: .leading)

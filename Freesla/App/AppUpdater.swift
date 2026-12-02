@@ -60,8 +60,8 @@ final class FreeslaUserDriver: SPUStandardUserDriver {
         alert.alertStyle = .warning
         alert.messageText = title
         alert.informativeText = detail
-        alert.addButton(withTitle: "Aceptar")
-        if offerDownload { alert.addButton(withTitle: "Abrir la página de descargas") }
+        alert.addButton(withTitle: String(localized: "Aceptar"))
+        if offerDownload { alert.addButton(withTitle: String(localized: "Abrir la página de descargas")) }
         if alert.runModal() == .alertSecondButtonReturn { NSWorkspace.shared.open(Self.releasesURL) }
         acknowledgement() // Sparkle espera a esto para dar la comprobación por terminada
     }
@@ -71,35 +71,35 @@ final class FreeslaUserDriver: SPUStandardUserDriver {
         let offline = (error.userInfo[NSUnderlyingErrorKey] as? NSError)?.domain == NSURLErrorDomain
             || error.domain == NSURLErrorDomain
         guard error.domain == SUSparkleErrorDomain else {
-            return ("No se pudo buscar actualizaciones", error.localizedDescription, true)
+            return (String(localized: "No se pudo buscar actualizaciones"), error.localizedDescription, true)
         }
         // Sin red, el feed (1002, SUAppcastError) o la descarga (2001, SUDownloadError) fallan por eso y no por otra cosa.
         if offline && [1002, 2001].contains(error.code) {
-            return ("Sin conexión",
-                    "No se pudo conectar con GitHub para buscar o descargar la actualización. Comprueba la conexión e inténtalo de nuevo.",
+            return (String(localized: "Sin conexión"),
+                    String(localized: "No se pudo conectar con GitHub para buscar o descargar la actualización. Comprueba la conexión e inténtalo de nuevo."),
                     false)
         }
         switch error.code {
         case 1000, 1002: // SUAppcastParseError, SUAppcastError
-            return ("No se pudo consultar si hay versiones nuevas",
-                    "La lista de versiones de Freesla (en GitHub) no responde o no se puede leer. Inténtalo más tarde o descarga la última versión a mano.",
+            return (String(localized: "No se pudo consultar si hay versiones nuevas"),
+                    String(localized: "La lista de versiones de Freesla (en GitHub) no responde o no se puede leer. Inténtalo más tarde o descarga la última versión a mano."),
                     true)
         case 2001: // SUDownloadError
-            return ("No se pudo descargar la actualización", "La descarga desde GitHub ha fallado. Inténtalo más tarde o descárgala a mano.", true)
+            return (String(localized: "No se pudo descargar la actualización"), String(localized: "La descarga desde GitHub ha fallado. Inténtalo más tarde o descárgala a mano."), true)
         case 3000, 3001, 3002: // SUUnarchivingError, SUSignatureError, SUValidationError
-            return ("La actualización no se ha instalado",
-                    "La versión descargada no supera la comprobación de firma, así que se ha descartado por seguridad. Descarga la última versión a mano desde GitHub.",
+            return (String(localized: "La actualización no se ha instalado"),
+                    String(localized: "La versión descargada no supera la comprobación de firma, así que se ha descartado por seguridad. Descarga la última versión a mano desde GitHub."),
                     true)
         case 1003, 1005: // SURunningFromDiskImageError, SURunningTranslocated
-            return ("Mueve Freesla a Aplicaciones",
-                    "Freesla se está ejecutando desde el .dmg o desde una ubicación temporal y así no se puede actualizar. Arrástrala a la carpeta Aplicaciones y ábrela desde ahí.",
+            return (String(localized: "Mueve Freesla a Aplicaciones"),
+                    String(localized: "Freesla se está ejecutando desde el .dmg o desde una ubicación temporal y así no se puede actualizar. Arrástrala a la carpeta Aplicaciones y ábrela desde ahí."),
                     false)
         case 4000...4012: // instalación (copiar, permisos, relanzar…)
-            return ("No se pudo instalar la actualización",
-                    "macOS no ha dejado reemplazar la app (\(error.localizedDescription)). Descarga la última versión y sustitúyela a mano.",
+            return (String(localized: "No se pudo instalar la actualización"),
+                    String(localized: "macOS no ha dejado reemplazar la app (\(error.localizedDescription)). Descarga la última versión y sustitúyela a mano."),
                     true)
         default:
-            return ("No se pudo buscar actualizaciones", error.localizedDescription, true)
+            return (String(localized: "No se pudo buscar actualizaciones"), error.localizedDescription, true)
         }
     }
 }

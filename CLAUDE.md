@@ -16,6 +16,16 @@ El usuario viene de .NET/C# y está aprendiendo Swift: al implementar, explica b
   escribe en disco recibe una ruta temporal (p. ej. `AgentHookInstaller(kind:settingsURL:)`, `LogScanner(root:)`).
   Cuando la lógica depende de procesos o red, sepárala en un tipo puro que se pueda probar (`AdapterRestartPolicy`,
   `ClaudeUsageService.interpret`).
+- **Idiomas** (`Freesla/Localizable.xcstrings`): inglés, español neutro (España y Latinoamérica) y `es-419` solo donde
+  macOS usa otra palabra en Latinoamérica ("Configuración" en vez de "Ajustes"). Cualquier otro idioma ve inglés.
+  - Los textos se escriben en el código en **español neutro** y son la clave del catálogo. Nada exclusivo de España
+    (nada de "ratón", "ordenador", "fichero", "vale", "coger", vosotros): "puntero", "archivo", "hacer clic"…
+  - En vistas SwiftUI (`Text("…")`, `Button("…")`…) el literal ya se traduce solo. Todo texto visible que viaje como
+    `String` (errores, avisos de `NSAlert`, títulos, parámetros `String` de vistas propias) va con `String(localized: "…")`.
+  - Cada clave nueva necesita su `en` y su `es` en el catálogo (y `es-419` si menciona Ajustes). Al compilar en Xcode
+    aparecen solas, sin traducir; `LocalizationTests` falla hasta que se completan.
+  - Probar un idioma: `xcodebuild test … -testLanguage en` (o `es`, `es-MX`), o en Xcode, esquema → Run → Options →
+    App Language.
 - Isla expandida = categorías (`Island/IslandCategory.swift`, vistas en `Island/Categories/`). Funciones nuevas van
   dentro de una categoría existente; no crear una categoría por función.
 - Agentes de código (`Services/Agents/`): Claude Code y Codex usan el mismo sistema de hooks, así que el estado

@@ -106,7 +106,7 @@ struct AgentHookInstaller {
         var errorDescription: String? {
             switch self {
             case .unreadableSettings(let url):
-                "No se pudo leer \((url.path as NSString).abbreviatingWithTildeInPath) (¿tiene un error de sintaxis?). No se ha modificado."
+                String(localized: "No se pudo leer \((url.path as NSString).abbreviatingWithTildeInPath) (¿tiene un error de sintaxis?). No se ha modificado.")
             }
         }
     }

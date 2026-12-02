@@ -70,10 +70,10 @@ final class ClaudeUsageService {
                 retryAfter = error.retryAfter
             } catch let error as URLError {
                 problem = error.code == .notConnectedToInternet || error.code == .networkConnectionLost
-                    ? "Sin conexión" : "No se pudo consultar el uso"
+                    ? String(localized: "Sin conexión") : String(localized: "No se pudo consultar el uso")
                 failures += 1
             } catch {
-                problem = "No se pudo consultar el uso"
+                problem = String(localized: "No se pudo consultar el uso")
                 failures += 1
             }
             scheduleNext(retryAfter: retryAfter)
@@ -119,17 +119,17 @@ final class ClaudeUsageService {
     nonisolated static func interpret(status: Int, retryAfter: String?, data: Data) throws -> [UsageWindow] {
         switch status {
         case 200: break
-        case 401: throw UsageError(message: "Token caducado: abre Claude Code")
+        case 401: throw UsageError(message: String(localized: "Token caducado: abre Claude Code"))
         case 429:
-            throw UsageError(message: "Demasiadas consultas: se reintentará más tarde",
+            throw UsageError(message: String(localized: "Demasiadas consultas: se reintentará más tarde"),
                              retryAfter: retryAfter.flatMap(TimeInterval.init))
         // El endpoint no está documentado: si desaparece o cambia, decirlo en vez de un código suelto.
-        case 400, 404, 410: throw UsageError(message: "El servicio de uso de Claude ha cambiado (error \(status))")
-        case 500...: throw UsageError(message: "El servicio de uso de Claude no responde (error \(status))")
-        default: throw UsageError(message: "Error \(status) al consultar el uso")
+        case 400, 404, 410: throw UsageError(message: String(localized: "El servicio de uso de Claude ha cambiado (error \(status))"))
+        case 500...: throw UsageError(message: String(localized: "El servicio de uso de Claude no responde (error \(status))"))
+        default: throw UsageError(message: String(localized: "Error \(status) al consultar el uso"))
         }
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw UsageError(message: "Respuesta de uso no reconocida: puede que haya cambiado")
+            throw UsageError(message: String(localized: "Respuesta de uso no reconocida: puede que haya cambiado"))
         }
         // Cualquier clave con `utilization` es una ventana: así entran las que añada Anthropic sin tocar el código.
         // Las que no aplican a tu plan vienen con `utilization` nulo y se descartan.
@@ -138,7 +138,7 @@ final class ClaudeUsageService {
         // `utilization` en toda la respuesta, el formato ha cambiado.
         let looksLikeUsage = json.values.contains { ($0 as? [String: Any])?.keys.contains("utilization") == true }
         guard looksLikeUsage else {
-            throw UsageError(message: "Respuesta de uso no reconocida: puede que haya cambiado")
+            throw UsageError(message: String(localized: "Respuesta de uso no reconocida: puede que haya cambiado"))
         }
         return UsageWindow.sorted(windows)
     }
@@ -154,12 +154,12 @@ final class ClaudeUsageService {
     /// "five_hour" → 5 h, "seven_day" → Semana, "seven_day_opus" → "Semana · Opus"; el resto, la clave legible.
     private nonisolated static func describe(_ key: String) -> (String, Int?) {
         switch key {
-        case "five_hour": return ("5 h", 300)
-        case "seven_day": return ("Semana", 10_080)
+        case "five_hour": return (UsageWindow.title(forMinutes: 300), 300)
+        case "seven_day": return (UsageWindow.title(forMinutes: 10_080), 10_080)
         default:
             if key.hasPrefix("seven_day_") {
-                let model = key.dropFirst("seven_day_".count).replacingOccurrences(of: "_", with: " ")
-                return ("Semana · " + model.capitalized, 10_080)
+                let model = key.dropFirst("seven_day_".count).replacingOccurrences(of: "_", with: " ").capitalized
+                return (String(localized: "Semana · \(model)"), 10_080)
             }
             return (key.replacingOccurrences(of: "_", with: " ").capitalized, nil)
         }
@@ -189,11 +189,11 @@ final class ClaudeUsageService {
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let oauth = json["claudeAiOauth"] as? [String: Any],
               let token = oauth["accessToken"] as? String else {
-            throw UsageError(message: "Sin suscripción: inicia sesión en Claude Code con Pro o Max para ver los límites")
+            throw UsageError(message: String(localized: "Sin suscripción: inicia sesión en Claude Code con Pro o Max para ver los límites"))
         }
         if let expiresAt = (oauth["expiresAt"] as? NSNumber)?.doubleValue,
            Date(timeIntervalSince1970: expiresAt / 1000) < .now {
-            throw UsageError(message: "Token caducado: abre Claude Code")
+            throw UsageError(message: String(localized: "Token caducado: abre Claude Code"))
         }
         return (token, oauth["subscriptionType"] as? String)
     }

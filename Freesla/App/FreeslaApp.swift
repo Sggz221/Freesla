@@ -22,7 +22,9 @@ struct FreeslaApp: App {
         // "MenuBarIcon" es una imagen "template": macOS usa solo su silueta y la pinta en blanco o negro
         // según el modo claro/oscuro, así que basta una versión del logo.
         MenuBarExtra("Freesla", image: "MenuBarIcon") {
-            Button("Expandir / contraer isla" + (hotKeyEnabled ? "  (\(hotKeyLabel))" : ""), systemImage: "rectangle.expand.vertical") {
+            // Dos textos completos (no "texto" + atajo): concatenar da un `String`, que ya no se traduce.
+            Button(hotKeyEnabled ? String(localized: "Expandir / contraer isla  (\(hotKeyLabel))") : String(localized: "Expandir / contraer isla"),
+                   systemImage: "rectangle.expand.vertical") {
                 appDelegate.toggleIsland()
             }
             Button("Actualizar uso de los agentes", systemImage: "arrow.clockwise") {

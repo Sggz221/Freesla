@@ -11,10 +11,14 @@ import SwiftUI
 
 struct SettingsView: View {
     let model: IslandModel
+    /// Lo que la vista necesita del AppDelegate, pasado al crearla. (Buscarlo con `NSApp.delegate as? AppDelegate`
+    /// no funciona: con `@NSApplicationDelegateAdaptor`, SwiftUI pone su propio objeto como delegado.)
+    let updater: AppUpdater?
+    let showWelcome: () -> Void
 
     @State private var launchAtLogin = LoginItem.isEnabled
-    /// Lo guarda Sparkle en sus propias preferencias; aquí solo se refleja.
-    @State private var automaticUpdates = (NSApp.delegate as? AppDelegate)?.updater?.automaticallyChecks ?? true
+    /// Lo guarda Sparkle en sus propias preferencias; aquí solo se refleja (se lee al aparecer la vista).
+    @State private var automaticUpdates = true
     @AppStorage(Setting.permissionWaitSeconds.name) private var permissionWait = Setting.permissionWaitSeconds.fallback
     @AppStorage(Setting.permissionSound.name) private var permissionSound = Setting.permissionSound.fallback
 
@@ -47,7 +51,7 @@ struct SettingsView: View {
 
                 Toggle("Buscar actualizaciones automáticamente", isOn: $automaticUpdates)
                     .onChange(of: automaticUpdates) { _, enabled in
-                        (NSApp.delegate as? AppDelegate)?.updater?.automaticallyChecks = enabled
+                        updater?.automaticallyChecks = enabled
                     }
 
                 Toggle("Atajo global para expandir la isla", isOn: $hotKeyEnabled)
@@ -109,8 +113,7 @@ struct SettingsView: View {
 
             Section {
                 LabeledContent("Versión", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
-                // `NSApp.delegate` es el AppDelegate (lo crea `@NSApplicationDelegateAdaptor` en FreeslaApp).
-                Button("Ver la bienvenida") { (NSApp.delegate as? AppDelegate)?.showWelcome() }
+                Button("Ver la bienvenida", action: showWelcome)
                 Button("Desinstalar Freesla…", role: .destructive) { Uninstaller.confirmAndUninstall(model: model) }
             }
         }
@@ -118,6 +121,7 @@ struct SettingsView: View {
         .frame(width: 460, height: 620)
         .onAppear {
             launchAtLogin = LoginItem.isEnabled
+            automaticUpdates = updater?.automaticallyChecks ?? true
         }
     }
 }
@@ -213,7 +217,7 @@ struct HotKeyRecorder: View {
     @State private var monitor: Any?
 
     var body: some View {
-        Button(recording ? "Pulsa la combinación… (Esc cancela)" : label) {
+        Button(recording ? String(localized: "Pulsa la combinación… (Esc cancela)") : label) {
             recording ? stop() : start()
         }
         .onDisappear { stop() }

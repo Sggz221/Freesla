@@ -145,10 +145,10 @@ final class NothingBatteryReader: NSObject, IOBluetoothRFCOMMChannelDelegate {
         guard let percent = reading(.single)?.percent ?? earbuds.map(\.percent).min() else { return nil }
 
         var parts: [String] = []
-        if let left = reading(.left) { parts.append("Izq. \(left.percent) %") }
-        if let right = reading(.right) { parts.append("Der. \(right.percent) %") }
-        if let box = reading(.case) { parts.append("Estuche \(box.percent) %") }
-        if readings.contains(where: \.isCharging) { parts.append("Cargando") }
+        if let left = reading(.left) { parts.append(String(localized: "Izq. \(left.percent) %")) }
+        if let right = reading(.right) { parts.append(String(localized: "Der. \(right.percent) %")) }
+        if let box = reading(.case) { parts.append(String(localized: "Estuche \(box.percent) %")) }
+        if readings.contains(where: \.isCharging) { parts.append(String(localized: "Cargando")) }
 
         let name = device.name ?? "Nothing"
         return BluetoothBattery(

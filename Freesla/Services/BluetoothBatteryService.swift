@@ -169,7 +169,7 @@ final class BluetoothBatteryService {
                 let box = level(info, "device_batteryLevelCase")
                 guard let percent = main ?? [left, right].compactMap({ $0 }).min() else { continue }
 
-                let parts = [left.map { "Izq. \($0) %" }, right.map { "Der. \($0) %" }, box.map { "Estuche \($0) %" }]
+                let parts = [left.map { String(localized: "Izq. \($0) %") }, right.map { String(localized: "Der. \($0) %") }, box.map { String(localized: "Estuche \($0) %") }]
                 let detail = parts.compactMap { $0 }.joined(separator: " · ")
                 result.append(BluetoothBattery(
                     name: name, percent: percent,
@@ -256,7 +256,7 @@ final class GATTBatteryReader: NSObject, CBCentralManagerDelegate, CBPeripheralD
     nonisolated func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         MainActor.assumeIsolated {
             guard characteristic.uuid == Self.batteryLevel, let byte = characteristic.value?.first else { return }
-            let name = peripheral.name ?? "Dispositivo Bluetooth"
+            let name = peripheral.name ?? String(localized: "Dispositivo Bluetooth")
             levels[peripheral.identifier] = BluetoothBattery(
                 name: name, percent: Int(min(byte, 100)),
                 symbol: BluetoothBattery.symbol(name: name, minorType: nil)

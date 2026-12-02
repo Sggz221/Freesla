@@ -18,7 +18,7 @@ import Foundation
 nonisolated struct UsageWindow: Sendable, Equatable, Identifiable {
     /// Clave del agente ("five_hour", "primary"…), para identificarla entre refrescos.
     let id: String
-    /// Nombre para mostrar: "5 h", "Semana", "30 días", "Semana · Opus"…
+    /// Nombre para mostrar: "5 h", String(localized: "Semana"), "30 días", "Semana · Opus"…
     let title: String
     /// Duración de la ventana, si se conoce. Sirve para ordenarlas: la más corta es la que se ve en la oreja.
     let minutes: Int?
@@ -26,13 +26,13 @@ nonisolated struct UsageWindow: Sendable, Equatable, Identifiable {
     var utilization: Double
     var resetsAt: Date?
 
-    /// Nombre de una ventana a partir de su duración: 300 → "5 h", 10080 → "Semana", 43200 → "30 días".
+    /// Nombre de una ventana a partir de su duración: 300 → "5 h", 10080 → String(localized: "Semana"), 43200 → "30 días".
     static func title(forMinutes minutes: Int) -> String {
         switch minutes {
-        case 10_080: "Semana"
-        case ..<60: "\(minutes) min"
-        case ..<1440: minutes % 60 == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(minutes % 60) min"
-        default: minutes % 1440 == 0 ? "\(minutes / 1440) días" : "\(minutes / 60) h"
+        case 10_080: String(localized: "Semana")
+        case ..<60: String(localized: "\(minutes) min")
+        case ..<1440: minutes % 60 == 0 ? String(localized: "\(minutes / 60) h") : String(localized: "\(minutes / 60) h \(minutes % 60) min")
+        default: minutes % 1440 == 0 ? String(localized: "\(minutes / 1440) días") : String(localized: "\(minutes / 60) h")
         }
     }
 
@@ -42,12 +42,12 @@ nonisolated struct UsageWindow: Sendable, Equatable, Identifiable {
     }
 }
 
-/// Nombre del plan para mostrar ("free" → "Gratuito", "max" → "Max"…).
+/// Nombre del plan para mostrar ("free" → String(localized: "Gratuito"), "max" → "Max"…).
 nonisolated enum AgentPlan {
     static func displayName(_ raw: String?) -> String? {
         guard let raw, !raw.isEmpty else { return nil }
         switch raw.lowercased() {
-        case "free": return "Gratuito"
+        case "free": return String(localized: "Gratuito")
         case "go": return "Go"
         default: return raw.prefix(1).uppercased() + raw.dropFirst()
         }

@@ -40,7 +40,7 @@ struct WelcomeView: View {
                     if hotKeyEnabled {
                         Label("O pulsa \(hotKeyLabel) desde cualquier app.", systemImage: "keyboard")
                     }
-                    Label("Al sacar el ratón se cierra sola; el candado la deja abierta.", systemImage: "lock.open")
+                    Label("Al apartar el puntero se cierra sola; el candado la deja abierta.", systemImage: "lock.open")
                     Label("Arrastra archivos al notch para guardarlos en el estante.", systemImage: "tray.and.arrow.down")
                 }
             }
@@ -84,7 +84,7 @@ struct WelcomeView: View {
     }
 
     /// Un paso numerado. `@ViewBuilder` permite pasarle varias vistas como contenido (como un RenderFragment en Blazor).
-    private func step<Content: View>(number: Int, title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func step<Content: View>(number: Int, title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         HStack(alignment: .top, spacing: 12) {
             Text("\(number)")
                 .font(.headline)

@@ -15,9 +15,9 @@ nonisolated enum TimerKind: Sendable {
 
     var title: String {
         switch self {
-        case .focus: "Enfoque"
-        case .rest: "Descanso"
-        case .custom: "Temporizador"
+        case .focus: String(localized: "Enfoque")
+        case .rest: String(localized: "Descanso")
+        case .custom: String(localized: "Temporizador")
         }
     }
 }

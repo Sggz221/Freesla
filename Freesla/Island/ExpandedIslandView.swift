@@ -76,7 +76,7 @@ struct LockButton: View {
                 .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(.plain)
-        .help(model.isLocked ? "Desbloquear: la isla se cerrará al sacar el ratón" : "Bloquear la isla abierta")
+        .help(model.isLocked ? String(localized: "Desbloquear: la isla se cerrará al apartar el puntero") : String(localized: "Bloquear la isla abierta"))
     }
 }
 
@@ -171,7 +171,7 @@ struct BatteryLabel: View {
         let battery = model.battery
         if enabled, let percent = battery.percent {
             Label {
-                Text(battery.isLow ? "Batería baja · \(percent) %" : "\(percent) %")
+                Text(battery.isLow ? String(localized: "Batería baja · \(percent) %") : "\(percent) %")
                     .monospacedDigit()
             } icon: {
                 Image(systemName: symbol(percent: percent, charging: battery.isCharging))

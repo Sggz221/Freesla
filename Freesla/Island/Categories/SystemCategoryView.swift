@@ -42,12 +42,12 @@ struct SystemCategoryView: View {
                     }
                 }
                 GridRow {
-                    MetricTile(title: "Memoria",
+                    MetricTile(title: String(localized: "Memoria"),
                                value: "\(Fmt.bytes(monitor.memoryUsed)) · \(percent(monitor.memory))",
                                color: .memory) {
                         LiveChart(series: [.init(samples: monitor.memory, color: .memory)], end: monitor.lastSampleDate, maxY: 100)
                     }
-                    MetricTile(title: "Red",
+                    MetricTile(title: String(localized: "Red"),
                                value: "↓ \(rate(monitor.networkIn))  ↑ \(rate(monitor.networkOut))",
                                color: .networkIn) {
                         LiveChart(series: [.init(samples: monitor.networkIn, color: .networkIn),

@@ -34,17 +34,17 @@ struct PermissionView: View {
                 RequestCard(request: request)
 
                 HStack(spacing: 8) {
-                    ActionButton(title: "Denegar", systemImage: "xmark", tint: .red) { model.permission.deny(request) }
-                    ActionButton(title: "En el terminal", systemImage: "terminal", tint: .white.opacity(0.7)) {
+                    ActionButton(title: String(localized: "Denegar"), systemImage: "xmark", tint: .red) { model.permission.deny(request) }
+                    ActionButton(title: String(localized: "En el terminal"), systemImage: "terminal", tint: .white.opacity(0.7)) {
                         model.permission.askInTerminal(request)
                     }
                     Spacer(minLength: 0)
                     if let rule = request.alwaysRule {
-                        ActionButton(title: "Permitir siempre", systemImage: "checkmark.seal", tint: .green, help: "Añade la regla \(rule)") {
+                        ActionButton(title: String(localized: "Permitir siempre"), systemImage: "checkmark.seal", tint: .green, help: String(localized: "Añade la regla \(rule)")) {
                             model.permission.allowAlways(request)
                         }
                     }
-                    ActionButton(title: "Permitir", systemImage: "checkmark", tint: .green, prominent: true) {
+                    ActionButton(title: String(localized: "Permitir"), systemImage: "checkmark", tint: .green, prominent: true) {
                         model.permission.allow(request)
                     }
                 }

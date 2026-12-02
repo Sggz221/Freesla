@@ -77,11 +77,11 @@ nonisolated struct PermissionRequest: Identifiable, Equatable, Sendable {
         case "Bash", "shell", "local_shell", "exec_command": // los tres últimos, nombres de Codex
             return ("terminal", string("command") ?? string("cmd") ?? "—", string("description") ?? string("justification"))
         case "apply_patch": // Codex: edita archivos con un parche
-            return ("pencil", "Aplicar cambios a archivos", (string("input") ?? string("patch")).map { String($0.prefix(160)) })
+            return ("pencil", String(localized: "Aplicar cambios a archivos"), (string("input") ?? string("patch")).map { String($0.prefix(160)) })
         case "Write":
             return ("doc.badge.plus", path("file_path") ?? "—", string("content").map { String($0.prefix(160)) })
         case "Edit", "MultiEdit", "NotebookEdit":
-            return ("pencil", path("file_path") ?? path("notebook_path") ?? "—", string("old_string").map { "Sustituye: " + String($0.prefix(120)) })
+            return ("pencil", path("file_path") ?? path("notebook_path") ?? "—", string("old_string").map { String(localized: "Sustituye: \(String($0.prefix(120)))") })
         case "Read":
             return ("doc.text", path("file_path") ?? "—", nil)
         case "WebFetch":
@@ -204,7 +204,7 @@ final class PermissionService {
     }
 
     func deny(_ request: PermissionRequest) {
-        respond(to: request, decision: ["behavior": "deny", "message": "El usuario denegó el permiso desde Freesla."])
+        respond(to: request, decision: ["behavior": "deny", "message": String(localized: "El usuario denegó el permiso desde Freesla.")])
     }
 
     /// No decide: Claude Code mostrará su diálogo en el terminal como si Freesla no existiera.

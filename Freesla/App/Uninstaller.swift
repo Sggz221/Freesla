@@ -15,19 +15,19 @@ enum Uninstaller {
         NSApp.activate() // app sin Dock: sin esto, el aviso podría quedar detrás de otras ventanas
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "¿Desinstalar Freesla?"
+        alert.messageText = String(localized: "¿Desinstalar Freesla?")
         alert.informativeText = """
         Se quitarán sus hooks de Claude Code y Codex (el resto de su configuración no se toca), \
         se desactivará «Abrir al iniciar sesión», se borrarán sus datos y ajustes, y la app irá a la Papelera.
         """
-        alert.addButton(withTitle: "Desinstalar").hasDestructiveAction = true
-        alert.addButton(withTitle: "Cancelar")
+        alert.addButton(withTitle: String(localized: "Desinstalar")).hasDestructiveAction = true
+        alert.addButton(withTitle: String(localized: "Cancelar"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
 
         let problems = uninstall(model: model)
         if !problems.isEmpty {
             let report = NSAlert()
-            report.messageText = "Freesla se ha desinstalado, salvo esto:"
+            report.messageText = String(localized: "Freesla se ha desinstalado, salvo esto:")
             report.informativeText = problems.joined(separator: "\n\n")
             report.runModal()
         }
@@ -46,13 +46,13 @@ enum Uninstaller {
                 try installer.setConnected(false)
                 try installer.setAnswersPermissions(false)
             } catch {
-                problems.append("\(installer.kind.displayName): \(error.localizedDescription) Quita a mano los hooks que mencionan Freesla.")
+                problems.append(String(localized: "\(installer.kind.displayName): \(error.localizedDescription) Quita a mano los hooks que mencionan Freesla."))
             }
         }
 
         // 2. Inicio de sesión.
         if LoginItem.isEnabled && LoginItem.set(false) {
-            problems.append("No se pudo quitar «Abrir al iniciar sesión»: quítalo en Ajustes del Sistema → General → Ítems de inicio.")
+            problems.append(String(localized: "No se pudo quitar «Abrir al iniciar sesión»: quítalo en Ajustes del Sistema → General → Ítems de inicio."))
         }
 
         // 3. Datos: adaptador de música, scripts de los hooks, eventos y peticiones de permiso; y la caché
@@ -63,7 +63,7 @@ enum Uninstaller {
         }
         for folder in folders where FileManager.default.fileExists(atPath: folder.path) {
             do { try FileManager.default.removeItem(at: folder) } catch {
-                problems.append("No se pudo borrar \((folder.path as NSString).abbreviatingWithTildeInPath): \(error.localizedDescription)")
+                problems.append(String(localized: "No se pudo borrar \((folder.path as NSString).abbreviatingWithTildeInPath): \(error.localizedDescription)"))
             }
         }
 
@@ -71,7 +71,7 @@ enum Uninstaller {
         let app = Bundle.main.bundleURL
         if !app.path.contains("/DerivedData/") {
             do { try FileManager.default.trashItem(at: app, resultingItemURL: nil) } catch {
-                problems.append("No se pudo mover la app a la Papelera: arrástrala tú desde \(app.deletingLastPathComponent().path).")
+                problems.append(String(localized: "No se pudo mover la app a la Papelera: arrástrala tú desde \(app.deletingLastPathComponent().path)."))
             }
         }
 

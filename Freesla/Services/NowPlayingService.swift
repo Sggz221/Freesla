@@ -79,7 +79,7 @@ final class NowPlayingService {
         unavailableReason = nil
         restartPolicy = AdapterRestartPolicy()
         guard let script = scriptURL, let framework = Self.installFramework() else {
-            markUnavailable("No se pudo preparar el adaptador de música")
+            markUnavailable(String(localized: "No se pudo preparar el adaptador de música"))
             return
         }
         frameworkURL = framework
@@ -206,7 +206,7 @@ final class NowPlayingService {
             receivedData = false
             try? String(process.processIdentifier).write(to: Self.pidFile, atomically: true, encoding: .utf8)
         } catch {
-            markUnavailable("No se pudo lanzar el adaptador de música (/usr/bin/perl)")
+            markUnavailable(String(localized: "No se pudo lanzar el adaptador de música (/usr/bin/perl)"))
         }
     }
 
@@ -228,7 +228,7 @@ final class NowPlayingService {
         let delay: TimeInterval
         switch decision {
         case .giveUp:
-            markUnavailable("El adaptador de música deja de funcionar al arrancar. Puede que una actualización de macOS lo haya roto.")
+            markUnavailable(String(localized: "El adaptador de música deja de funcionar al arrancar. Puede que una actualización de macOS lo haya roto."))
             return
         case .restart(let after):
             delay = after

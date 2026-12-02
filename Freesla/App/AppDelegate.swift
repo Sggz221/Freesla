@@ -223,8 +223,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func showSettings() {
         if settingsWindow == nil {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
-            window.title = "Ajustes de Freesla"
+            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model, updater: updater) { [weak self] in self?.showWelcome() }))
+            window.title = String(localized: "Ajustes de Freesla")
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false // la memoria la gestiona ARC (esta propiedad la mantiene viva)
             window.center()
@@ -253,7 +253,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if welcomeWindow == nil {
             let view = WelcomeView(model: model) { [weak self] in self?.welcomeWindow?.close() }
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-            window.title = "Bienvenido a Freesla"
+            window.title = String(localized: "Bienvenido a Freesla")
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.center()

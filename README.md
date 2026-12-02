@@ -30,6 +30,8 @@
 - **Global shortcut** (⌃⌥N by default, configurable): expands or collapses the island from the keyboard (it stays open until you press the shortcut again or move the pointer over it and away). It is also available in the menu bar menu.
 - **Menu bar icon**: the Freesla logo (a *template* image that adapts to light and dark mode). The menu lets you refresh agent usage, empty the shelf, enable launch at login, and quit; the *Freesla <version>* submenu has *Check for Updates…* and *Uninstall Freesla…*. For reliable launch at login, install the app in `/Applications` and enable it there.
 
+- **Languages**: English and Spanish (neutral Spanish for Spain and Latin America, using each region’s macOS terms, such as *Ajustes* or *Configuración*). Freesla follows your Mac’s language; any other language shows English. To change it for Freesla only: *System Settings → General → Language & Region → Applications*.
+
 > **Status: pre-release (0.x).** The app is still under development; features may change and bugs may occur.
 
 ## Installation

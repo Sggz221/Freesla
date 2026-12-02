@@ -31,7 +31,7 @@ struct ClaudeUsageResponseTests {
         let windows = try interpret(200, body)
 
         #expect(windows.map(\.id) == ["five_hour", "seven_day"]) // la de 5 h primero; las nulas se descartan
-        #expect(windows.first?.title == "5 h")
+        #expect(windows.first?.title == UsageWindow.title(forMinutes: 300))
         #expect(windows.first?.utilization == 42.5)
         #expect(windows.first?.resetsAt != nil)
     }
@@ -41,18 +41,19 @@ struct ClaudeUsageResponseTests {
     }
 
     @Test func unknownFormatIsReported() {
-        #expect(errorMessage { _ = try interpret(200, #"{"usage": 42}"#) }?.contains("no reconocida") == true)
-        #expect(errorMessage { _ = try interpret(200, "<html>error</html>") }?.contains("no reconocida") == true)
+        let unrecognized = String(localized: "Respuesta de uso no reconocida: puede que haya cambiado")
+        #expect(errorMessage { _ = try interpret(200, #"{"usage": 42}"#) } == unrecognized)
+        #expect(errorMessage { _ = try interpret(200, "<html>error</html>") } == unrecognized)
     }
 
     @Test func removedEndpointIsReported() {
-        #expect(errorMessage { _ = try interpret(404, "") }?.contains("ha cambiado") == true)
-        #expect(errorMessage { _ = try interpret(410, "") }?.contains("ha cambiado") == true)
+        #expect(errorMessage { _ = try interpret(404, "") } == String(localized: "El servicio de uso de Claude ha cambiado (error \(404))"))
+        #expect(errorMessage { _ = try interpret(410, "") } == String(localized: "El servicio de uso de Claude ha cambiado (error \(410))"))
     }
 
     @Test func serverErrorsAndExpiredTokens() {
-        #expect(errorMessage { _ = try interpret(503, "") }?.contains("no responde") == true)
-        #expect(errorMessage { _ = try interpret(401, "") }?.contains("Token caducado") == true)
+        #expect(errorMessage { _ = try interpret(503, "") } == String(localized: "El servicio de uso de Claude no responde (error \(503))"))
+        #expect(errorMessage { _ = try interpret(401, "") } == String(localized: "Token caducado: abre Claude Code"))
     }
 
     @Test func rateLimitKeepsTheRequestedWait() {
