@@ -49,8 +49,10 @@ nonisolated struct NowPlayingInfo: Equatable {
 @Observable
 final class NowPlayingService {
     private(set) var info: NowPlayingInfo?
-    /// false si el adaptador no se pudo preparar o lanzar.
+    /// false si el adaptador no se pudo preparar o lanzar, o si se cae una y otra vez al arrancar.
     private(set) var isAvailable = true
+    /// Por qué no está disponible, para mostrarlo en la categoría Música.
+    private(set) var unavailableReason: String?
 
     // `@ObservationIgnored`: estado interno que no debe provocar repintados.
     @ObservationIgnored private var process: Process?
@@ -59,6 +61,19 @@ final class NowPlayingService {
     @ObservationIgnored private var artwork: NSImage?
     @ObservationIgnored private var restartDelay: TimeInterval = 1
     @ObservationIgnored private var stopped = false
+    /// Cuándo se lanzó el adaptador actual y si ya ha mandado algún dato válido.
+    @ObservationIgnored private var launchedAt: Date?
+    @ObservationIgnored private var receivedData = false
+    /// Veces seguidas que el adaptador ha muerto nada más arrancar sin mandar nada.
+    @ObservationIgnored private var earlyFailures = 0
+    /// Últimas líneas de error del adaptador (para el log; ver `processEnded`).
+    @ObservationIgnored private var errorOutput = ErrorTail()
+
+    /// Tras estas muertes seguidas al arrancar, se deja de intentar: lo normal es que se haya roto
+    /// (p. ej. una actualización de macOS cerró la API privada) y relanzarlo solo gastaría recursos.
+    private static let maxEarlyFailures = 5
+    /// Si muere antes de este tiempo y sin mandar nada, cuenta como fallo al arrancar.
+    private static let earlyFailureWindow: TimeInterval = 10
 
     private static let perl = URL(fileURLWithPath: "/usr/bin/perl")
     private var scriptURL: URL? { Bundle.main.url(forResource: "mediaremote-adapter", withExtension: "pl") }
@@ -67,8 +82,12 @@ final class NowPlayingService {
 
     func start() {
         stopped = false
+        isAvailable = true
+        unavailableReason = nil
+        earlyFailures = 0
+        restartDelay = 1
         guard let script = scriptURL, let framework = Self.installFramework() else {
-            isAvailable = false
+            markUnavailable("No se pudo preparar el adaptador de música")
             return
         }
         frameworkURL = framework
@@ -81,6 +100,18 @@ final class NowPlayingService {
         process?.terminate()
         process = nil
         try? FileManager.default.removeItem(at: Self.pidFile)
+    }
+
+    /// Vuelve a intentarlo desde cero (botón "Reintentar" de la categoría Música).
+    func retry() {
+        stop()
+        start()
+    }
+
+    private func markUnavailable(_ reason: String) {
+        isAvailable = false
+        unavailableReason = reason
+        info = nil
     }
 
     /// PID del adaptador en marcha. Si Freesla se cae, el proceso perl seguiría vivo;
@@ -148,7 +179,16 @@ final class NowPlayingService {
         ]
         let pipe = Pipe()
         process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
+        // Los errores se guardan (solo las últimas líneas) para dejar constancia en el log si el adaptador muere.
+        let errorPipe = Pipe()
+        process.standardError = errorPipe
+        let errorOutput = ErrorTail()
+        self.errorOutput = errorOutput
+        errorPipe.fileHandleForReading.readabilityHandler = { handle in
+            let data = handle.availableData
+            if data.isEmpty { handle.readabilityHandler = nil; return }
+            errorOutput.append(data)
+        }
 
         // La salida llega a trozos en un hilo de fondo. Partimos en líneas allí y mandamos
         // cada línea completa al hilo principal (DispatchQueue.main mantiene el orden).
@@ -160,23 +200,44 @@ final class NowPlayingService {
                 DispatchQueue.main.async { MainActor.assumeIsolated { self?.handle(line: line) } }
             }
         }
+        // `ObjectIdentifier` identifica este proceso: si ya se ha lanzado otro (p. ej. al reintentar),
+        // el aviso del viejo se ignora.
+        let id = ObjectIdentifier(process)
         process.terminationHandler = { [weak self] _ in
-            DispatchQueue.main.async { MainActor.assumeIsolated { self?.processEnded() } }
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.processEnded(id) } }
         }
 
         do {
             try process.run()
             self.process = process
+            launchedAt = .now
+            receivedData = false
             try? String(process.processIdentifier).write(to: Self.pidFile, atomically: true, encoding: .utf8)
         } catch {
-            isAvailable = false
+            markUnavailable("No se pudo lanzar el adaptador de música (/usr/bin/perl)")
         }
     }
 
     /// Si el adaptador muere, lo relanzamos con espera creciente (1 s, 2 s, 4 s... hasta 60 s).
-    private func processEnded() {
-        process = nil
-        guard !stopped, let script = scriptURL, let framework = frameworkURL else { return }
+    /// Si muere una y otra vez nada más arrancar, se da por roto y se deja de intentar.
+    private func processEnded(_ id: ObjectIdentifier) {
+        guard let process, ObjectIdentifier(process) == id else { return }
+        self.process = nil
+        guard !stopped else { return }
+        // Lo que estuviera sonando ya no es fiable: mejor "no suena nada" que una canción congelada.
+        info = nil
+        state = [:]
+
+        let diedEarly = !receivedData && Date.now.timeIntervalSince(launchedAt ?? .distantPast) < Self.earlyFailureWindow
+        earlyFailures = diedEarly ? earlyFailures + 1 : 0
+        let lastError = errorOutput.text
+        NSLog("Freesla: el adaptador de música terminó\(diedEarly ? " al arrancar (\(earlyFailures)/\(Self.maxEarlyFailures))" : "")\(lastError.isEmpty ? "" : ": \(lastError)")")
+        if earlyFailures >= Self.maxEarlyFailures {
+            markUnavailable("El adaptador de música deja de funcionar al arrancar. Puede que una actualización de macOS lo haya roto.")
+            return
+        }
+
+        guard let script = scriptURL, let framework = frameworkURL else { return }
         let delay = restartDelay
         restartDelay = min(restartDelay * 2, 60)
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
@@ -191,6 +252,8 @@ final class NowPlayingService {
         guard let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
               let payload = object["payload"] as? [String: Any] else { return }
         restartDelay = 1
+        receivedData = true
+        earlyFailures = 0
 
         // Con `diff = true` solo llegan los campos que cambian (y NSNull = campo eliminado).
         if object["diff"] as? Bool == true {
@@ -272,6 +335,26 @@ final class NowPlayingService {
         guard ditto.terminationStatus == 0 else { return nil }
         try? stamp.write(to: stampURL, atomically: true, encoding: .utf8)
         return framework
+    }
+}
+
+/// Guarda solo el final de la salida de errores del adaptador (como mucho 500 caracteres).
+/// Se escribe desde el hilo del readabilityHandler y se lee en el principal al morir el proceso: el `NSLock`
+/// evita que las dos cosas pasen a la vez (por eso puede ser `@unchecked Sendable`).
+nonisolated final class ErrorTail: @unchecked Sendable {
+    private var data = Data()
+    private let lock = NSLock()
+    private static let limit = 500
+
+    func append(_ chunk: Data) {
+        lock.withLock {
+            data.append(chunk)
+            if data.count > Self.limit { data = data.suffix(Self.limit) }
+        }
+    }
+
+    var text: String {
+        lock.withLock { String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) }
     }
 }
 

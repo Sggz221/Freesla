@@ -42,11 +42,29 @@ struct NowPlayingCard: View {
                     .fill(.white.opacity(0.08))
                     .frame(width: Artwork.size, height: Artwork.size)
                     .overlay { Image(systemName: "music.note").font(.title).foregroundStyle(.secondary) }
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("No suena nada").font(.system(size: 15, weight: .semibold))
-                    Text(model.nowPlaying.isAvailable ? "Pon algo en TIDAL" : "Adaptador de música no disponible")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
+                if model.nowPlaying.isAvailable {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("No suena nada").font(.system(size: 15, weight: .semibold))
+                        Text("Pon algo en TIDAL")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    // La música depende de una API privada de macOS: si se rompe, se dice claro y se puede reintentar.
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("La música no funciona").font(.system(size: 15, weight: .semibold))
+                        Text(model.nowPlaying.unavailableReason ?? "Adaptador de música no disponible")
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("Reintentar") { model.nowPlaying.retry() }
+                            .buttonStyle(.plain)
+                            .font(.system(size: 11, weight: .semibold))
+                            .padding(.horizontal, 10)
+                            .frame(height: 22)
+                            .background(.white.opacity(0.14), in: Capsule())
+                    }
                 }
             }
         }
