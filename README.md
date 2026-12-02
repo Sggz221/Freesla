@@ -26,9 +26,9 @@
 - **Timer / Pomodoro**: in the *Tools* category. Includes focus and break presets, custom durations, pause, +1 minute, and cancel. When the island is collapsed, the countdown appears in the left ear (next to the music bars if something is playing). When the timer ends, the island opens automatically and plays a sound.
 - **Welcome window**: the first time you open Freesla, a short window explains how to open the island, offers to connect the coding agents installed on your Mac, and to open Freesla at login. You can open it again from Settings → *Show welcome*.
 - **Settings** (menu bar icon → *Settings…*, ⌘,): choose which modules to show, set the low-battery threshold and how long alerts keep the island open, configure clipboard history size and timer durations, enable launch at login and automatic updates, and change the global shortcut.
-- **Automatic updates** (from version 0.7): Freesla checks for new versions once a day with [Sparkle](https://sparkle-project.org), and offers to download and install them. Menu bar icon → *Check for Updates…* checks right away. Each update is signed (EdDSA) and verified before installing.
+- **Automatic updates** (from version 0.7): Freesla checks for new versions with [Sparkle](https://sparkle-project.org) every time it starts and once a day, and offers to download and install them (it only shows something when there is a new version). Menu bar icon → *Freesla <version>* → *Check for Updates…* checks right away and explains clearly what went wrong if it fails (no connection, feed unavailable, invalid signature…). Each update is signed (EdDSA) and verified before installing.
 - **Global shortcut** (⌃⌥N by default, configurable): expands or collapses the island from the keyboard (it stays open until you press the shortcut again or move the pointer over it and away). It is also available in the menu bar menu.
-- **Menu bar icon**: the Freesla logo (a *template* image that adapts to light and dark mode). The menu lets you refresh agent usage, empty the shelf, enable launch at login, check for updates, uninstall, and quit. For reliable launch at login, install the app in `/Applications` and enable it there.
+- **Menu bar icon**: the Freesla logo (a *template* image that adapts to light and dark mode). The menu lets you refresh agent usage, empty the shelf, enable launch at login, and quit; the *Freesla <version>* submenu has *Check for Updates…* and *Uninstall Freesla…*. For reliable launch at login, install the app in `/Applications` and enable it there.
 
 > **Status: pre-release (0.x).** The app is still under development; features may change and bugs may occur.
 
@@ -66,7 +66,7 @@ To create the `.dmg` installer (requires `brew install create-dmg`; the first ti
 
 ### Uninstall
 
-Use **Uninstall Freesla…** in the menu bar menu (or in Settings). After you confirm, it removes Freesla’s hooks from
+Use **Uninstall Freesla…** in the menu bar menu (*Freesla <version>* submenu) or in Settings. After you confirm, it removes Freesla’s hooks from
 Claude Code and Codex (leaving the rest of their configuration untouched), disables *Open at Login*, deletes its data
 and preferences, moves the app to the Trash, and quits.
 

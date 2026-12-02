@@ -15,6 +15,8 @@ struct FreeslaApp: App {
     @AppStorage(Setting.hotKeyLabel.name) private var hotKeyLabel = Setting.hotKeyLabel.fallback
     @AppStorage(Setting.hotKeyEnabled.name) private var hotKeyEnabled = Setting.hotKeyEnabled.fallback
     
+    private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+
     var body: some Scene {
         
         // "MenuBarIcon" es una imagen "template": macOS usa solo su silueta y la pinta en blanco o negro
@@ -39,12 +41,17 @@ struct FreeslaApp: App {
                 appDelegate.showSettings()
             }
             .keyboardShortcut(",")
-            Button("Buscar actualizaciones…", systemImage: "arrow.down.circle") {
-                appDelegate.updater?.checkForUpdates()
+            // Lo que se usa poco, aparte en un submenú para que el menú principal quede corto.
+            Menu("Freesla \(Self.version)") {
+                Button("Buscar actualizaciones…", systemImage: "arrow.down.circle") {
+                    appDelegate.updater?.checkForUpdates()
+                }
+                Divider()
+                Button("Desinstalar Freesla…", systemImage: "xmark.bin") {
+                    Uninstaller.confirmAndUninstall(model: appDelegate.model)
+                }
             }
-            Button("Desinstalar Freesla…", systemImage: "xmark.bin") {
-                Uninstaller.confirmAndUninstall(model: appDelegate.model)
-            }
+            Divider()
             // sender nil (null) porque no importa; atajo ⌘Q (solo con el menú abierto: la app es agent)
             Button("Salir", systemImage: "power") {
                 NSApp.terminate(nil)
