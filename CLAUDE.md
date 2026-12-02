@@ -66,17 +66,18 @@ Versionado `0.x.0` (pre-lanzamiento): se sube el minor en cada release con noved
      de Automatización (la primera vez macOS lo pide). Mientras corre se abre y cierra una ventana de Finder.
    - El fondo lo genera `scripts/make-dmg-background.swift` en cada ejecución.
    - Comprobar el resultado: `hdiutil verify build/Freesla-<versión>.dmg`.
-5. **Tag y release en GitHub** (pre-release, notas en español, el `.dmg` como asset):
+5. **Tag y release en GitHub** (pre-release, **título y notas en inglés**, el `.dmg` como asset):
    ```sh
    git tag -a v<versión> -m "Freesla <versión>"
    git push origin v<versión>
    gh release create v<versión> build/Freesla-<versión>.dmg --prerelease \
-     --title "Freesla <versión> (pre-lanzamiento)" --notes-file <notas.md>
+     --title "Freesla <versión> (pre-release)" --notes-file <notes.md>
    ```
-   Formato de las notas (ver releases anteriores con `gh release view v0.4.0`): "Novedades:" con una viñeta por
-   funcionalidad (**nombre en negrita**: qué hace y dónde se activa), y al final la nota de que la app no está
-   notarizada: tras moverla a /Applications ejecutar `xattr -dr com.apple.quarantine /Applications/Freesla.app`
-   (solo la primera instalación: las actualizaciones de Sparkle no lo necesitan).
+   Formato de las notas (en inglés desde la 0.9; las anteriores están en español): "What's new:" con una viñeta por
+   funcionalidad (**name in bold**: qué hace y dónde se activa) y, al final, la nota de que la app no está notarizada:
+   after moving it to /Applications, run `xattr -dr com.apple.quarantine /Applications/Freesla.app` (only for a fresh
+   install: Sparkle updates don't need it). Las mismas notas van al appcast (paso 6) y las ve el usuario en el aviso
+   de actualización.
 6. **Feed de actualizaciones** (Sparkle), **después** de subir el `.dmg` a la release (si no, las instalaciones
    intentarían descargar un archivo que aún no existe):
    ```sh
