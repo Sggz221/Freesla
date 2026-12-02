@@ -6,6 +6,8 @@
 
 <p align="center">A native dynamic island for the MacBook notch.</p>
 
+<p align="center"><strong>🌐 <a href="https://freeslaweb.xyz">freeslaweb.xyz</a></strong>: download it and try the interactive demo.</p>
+
 ## Features
 
 - **Island over the notch**: expands with a spring animation **when clicked** (hovering does not open it) and collapses when you move the pointer away. It is black (#000000), like the physical notch. When expanded, a thin strip along the bottom blends into the system glass (`glassEffect`, tinted to keep content readable; can be disabled in Settings), while a subtle reflection outlines the island. The **lock** in the top-right corner keeps it open when you move the pointer away.
