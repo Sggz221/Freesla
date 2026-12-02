@@ -1,6 +1,28 @@
-<?xml version="1.0" encoding="utf-8"?>
-<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
     <channel>
         <title>Freesla</title>
+        <item>
+            <title>0.7.0</title>
+            <pubDate>Wed, 02 Dec 2026 13:59:14 +0100</pubDate>
+            <sparkle:version>0.7.0</sparkle:version>
+            <sparkle:shortVersionString>0.7.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.6</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description sparkle:format="markdown"><![CDATA[Novedades:
+
+- **Actualizaciones automáticas**: a partir de esta versión, Freesla busca versiones nuevas al arrancar y una vez al día, y las descarga e instala por ti. Cada actualización va firmada y se comprueba antes de instalarla. Para buscar en el momento: menú de la barra → *Freesla 0.7.0* → *Buscar actualizaciones…*. Se puede desactivar en Ajustes.
+- **Bienvenida**: la primera vez que abres Freesla, una ventana explica cómo abrir la isla, te deja conectar los agentes de código instalados (Claude Code y Codex) y activar *Abrir al iniciar sesión*. Se puede volver a ver desde Ajustes → *Ver la bienvenida*.
+- **Desinstalar Freesla…**: en el menú de la barra (*Freesla 0.7.0*) y en Ajustes. Quita los hooks de Freesla de Claude Code y Codex sin tocar el resto de su configuración, desactiva el inicio de sesión, borra los datos y ajustes de la app y la mueve a la Papelera.
+- **Mucho menos consumo**: las barras de música y el logo del agente mientras trabaja las anima macOS, no la app, y la isla ya no comprueba el ratón 30 veces por segundo. En nuestras pruebas, el uso de CPU en reposo bajó de un 5 % a menos de un 0,5 %.
+- **Pantalla completa**: la isla se esconde cuando un vídeo, una presentación, un juego o una app ocupan toda la pantalla. Un permiso de un agente la sigue mostrando, y se vuelve a esconder al contestarlo. Aún no está probado con juegos.
+- **Fallos más claros**: si la música deja de funcionar (por ejemplo, tras una actualización de macOS), la categoría *Música* lo dice y tiene un botón *Reintentar*, en vez de quedarse en blanco o reintentarlo sin parar. Si falla la consulta del uso de Claude, el mensaje dice por qué y los reintentos se espacian.
+- **Reloj nuevo** en pantallas sin notch: números altos, gruesos y translúcidos, al estilo del reloj de la pantalla de bloqueo.
+- **Arreglo**: desde *Música* a veces no se podía cambiar de categoría (con portadas no cuadradas, como las de los vídeos de YouTube).
+
+**Nota:** la app sigue sin estar notarizada. Tras moverla a /Applications, ejecuta `xattr -dr com.apple.quarantine /Applications/Freesla.app`. Solo hace falta esta vez: las próximas versiones se instalan solas. Más detalle en el README.
+]]></description>
+            <enclosure url="https://github.com/Sggz221/Freesla/releases/download/v0.7.0/Freesla-0.7.0.dmg" length="3252433" type="application/octet-stream" sparkle:edSignature="r4BEbgVyYd8ioanjS1jnIu5LPFB/z2nOUWXnrahPML4Dh9HZ86CB1YPwy5Vcm31lfCHwXG4Pzk0jKHx6Y+QkCw=="/>
+        </item>
     </channel>
 </rss>
