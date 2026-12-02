@@ -13,6 +13,8 @@ struct SettingsView: View {
     let model: IslandModel
 
     @State private var launchAtLogin = LoginItem.isEnabled
+    /// Lo guarda Sparkle en sus propias preferencias; aquí solo se refleja.
+    @State private var automaticUpdates = (NSApp.delegate as? AppDelegate)?.updater?.automaticallyChecks ?? true
     @AppStorage(Setting.permissionWaitSeconds.name) private var permissionWait = Setting.permissionWaitSeconds.fallback
     @AppStorage(Setting.permissionSound.name) private var permissionSound = Setting.permissionSound.fallback
 
@@ -42,6 +44,11 @@ struct SettingsView: View {
             Section("General") {
                 Toggle("Abrir al iniciar sesión", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, enabled in launchAtLogin = LoginItem.set(enabled) }
+
+                Toggle("Buscar actualizaciones automáticamente", isOn: $automaticUpdates)
+                    .onChange(of: automaticUpdates) { _, enabled in
+                        (NSApp.delegate as? AppDelegate)?.updater?.automaticallyChecks = enabled
+                    }
 
                 Toggle("Atajo global para expandir la isla", isOn: $hotKeyEnabled)
                 if hotKeyEnabled {
@@ -102,6 +109,9 @@ struct SettingsView: View {
 
             Section {
                 LabeledContent("Versión", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—")
+                // `NSApp.delegate` es el AppDelegate (lo crea `@NSApplicationDelegateAdaptor` en FreeslaApp).
+                Button("Ver la bienvenida") { (NSApp.delegate as? AppDelegate)?.showWelcome() }
+                Button("Desinstalar Freesla…", role: .destructive) { Uninstaller.confirmAndUninstall(model: model) }
             }
         }
         .formStyle(.grouped)

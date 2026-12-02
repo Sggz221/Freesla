@@ -40,6 +40,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotKey: GlobalHotKey?
     private var hotKeyConfig: [Int] = [] // [activado, tecla, modificadores]: para re-registrar solo si cambia
     private var settingsWindow: NSWindow?
+    private var welcomeWindow: NSWindow?
+    /// Actualizaciones automáticas (Sparkle). nil mientras se pasan los tests: no se arranca.
+    private(set) var updater: AppUpdater?
     /// La isla se abrió sin el ratón (atajo o aviso de batería): no se cierra al estar el ratón fuera,
     /// solo cuando pasas el ratón por encima y lo sacas, repites el atajo o vence `pinDeadline`.
     private var pinnedOpen = false
@@ -79,6 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // En los tests no se arranca nada: ni el panel ni el adaptador de música (que mataría al de la Freesla
         // que tengas abierta) ni los scripts de los hooks.
         guard !Self.isRunningTests else { return }
+        updater = AppUpdater()
         refreshLoginItemRegistration()
         let panel = NotchPanel()
         let hostingView = FirstMouseHostingView(rootView: IslandView().environment(model))
@@ -160,6 +164,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // SIGTERM (pkill, botón Stop de Xcode) mataría la app sin pasar por applicationWillTerminate.
         // Lo convertimos en un cierre ordenado para parar también el adaptador de música.
+        showWelcomeIfNeeded()
+
         signal(SIGTERM, SIG_IGN)
         let termSource = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
         termSource.setEventHandler { NSApp.terminate(nil) }
@@ -170,6 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         guard !Self.isRunningTests else { return } // borraría el PID del adaptador de tu Freesla
         model.nowPlaying.stop()
+        if Uninstaller.isUninstalling { Uninstaller.removePreferences() }
     }
 
     /// Registra el atajo según los ajustes. No hace nada si la configuración no ha cambiado.
@@ -225,6 +232,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         NSApp.activate() // la app es "agent" (sin Dock): hay que activarla a mano para que la ventana pase al frente
         settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    /// La bienvenida sale una sola vez, en el primer arranque. Quien ya usaba Freesla antes de que existiera
+    /// (tiene algún agente conectado) no la ve: ya lo tiene configurado.
+    private func showWelcomeIfNeeded() {
+        let defaults = UserDefaults.standard
+        guard !defaults.value(Setting.welcomeShown) else { return }
+        if AgentHookInstaller.all.contains(where: \.isConnected) {
+            defaults.set(true, forKey: Setting.welcomeShown.name)
+            return
+        }
+        showWelcome()
+    }
+
+    /// Abre la bienvenida (también desde Ajustes → "Ver la bienvenida").
+    func showWelcome() {
+        // Se marca al mostrarla: si la cierras sin pulsar "Empezar", tampoco vuelve a salir.
+        UserDefaults.standard.set(true, forKey: Setting.welcomeShown.name)
+        if welcomeWindow == nil {
+            let view = WelcomeView(model: model) { [weak self] in self?.welcomeWindow?.close() }
+            let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+            window.title = "Bienvenido a Freesla"
+            window.styleMask = [.titled, .closable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            welcomeWindow = window
+        }
+        NSApp.activate() // app sin Dock: hay que activarla para que la ventana pase al frente
+        welcomeWindow?.makeKeyAndOrderFront(nil)
     }
 
     /// Expande la isla (y la deja abierta) o la contrae. Lo usan el atajo global y el menú de la barra.

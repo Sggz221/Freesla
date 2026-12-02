@@ -39,6 +39,12 @@ struct FreeslaApp: App {
                 appDelegate.showSettings()
             }
             .keyboardShortcut(",")
+            Button("Buscar actualizaciones…", systemImage: "arrow.down.circle") {
+                appDelegate.updater?.checkForUpdates()
+            }
+            Button("Desinstalar Freesla…", systemImage: "xmark.bin") {
+                Uninstaller.confirmAndUninstall(model: appDelegate.model)
+            }
             // sender nil (null) porque no importa; atajo ⌘Q (solo con el menú abierto: la app es agent)
             Button("Salir", systemImage: "power") {
                 NSApp.terminate(nil)

@@ -11,7 +11,8 @@
 - **Island over the notch**: expands with a spring animation **when clicked** (hovering does not open it) and collapses when you move the pointer away. It is black (#000000), like the physical notch. When expanded, a thin strip along the bottom blends into the system glass (`glassEffect`, tinted to keep content readable; can be disabled in Settings), while a subtle reflection outlines the island. The **lock** in the top-right corner keeps it open when you move the pointer away.
 - **Categories**: the expanded island is organized into *Music*, *Files*, *Tools*, *System*, and *Agents*, with an icon bar on the left to switch between them. It remembers your last selection and switches to the relevant category when you drop a file (*Files*) or the timer ends (*Tools*).
 - **Notch-sized when collapsed**: when there is nothing to show, the collapsed island is exactly the same width as the notch (it does not stick out at the sides or cover app menus). It only widens into “ears” when music is playing or an agent is working or has finished.
-- **Displays without a notch**: the system clock (using macOS’s 12- or 24-hour format) is centered in the island.
+- **Displays without a notch**: the system clock (using macOS’s 12- or 24-hour format) is centered in the island, with tall, bold, translucent digits in the style of the Lock Screen clock.
+- **Full screen**: when a video, presentation, game, or app is full screen on the island’s display, the island hides. A coding agent’s permission request still shows it (and it hides again once answered), as does the global shortcut. On displays with a notch, macOS keeps a black band at the top in full-screen apps, so the island may still appear there.
 - **Music** (TIDAL or any player): a small album cover and animated bars appear in the notch (the bars are still when paused; the ear disappears only when there is no player). In the *Music* category, you get a large cover, a progress bar you can click or drag to seek, ±10-second controls, pause, next, and restart (double-click to go to the previous track).
 - **Coding agents (Claude Code and Codex CLI)**: the agent’s logo with a ring showing usage of its shortest usage window (5 hours on paid plans); notifications when each task finishes or needs your attention (an orange dot that disappears when you respond). If several sessions are active at once (from one or both agents), the notch shows up to two of them, most urgent first, with “+N” for the rest; the expanded header lists them with their project. The *Agents* category has a *Sessions* tab with all recent sessions and their status, plus a tab for each agent with its plan, the usage limits of that plan under their real names (5-hour and weekly on paid plans; the free Codex plan has a single 30-day window), session tokens, tokens per second and tokens per day. Claude Code is not available on Claude’s free plan; when signed in with an API key there are no limits to show, but token counts still appear. Connect each agent with one click in Settings → *Coding agents* (see [Requirements and setup](#requirements-and-setup)).
 - **System**: real-time charts (gradient lines, last minute) for CPU, GPU, memory, and network, along with chip, cores, RAM, macOS version, and uptime. It samples every second while the island is open and every 5 seconds while closed, so history is ready when you open it. You can turn monitoring off in Settings; when disabled, it collects no data.
@@ -23,9 +24,11 @@
 - **Battery**: shown only while the island is expanded. When the battery drops below the threshold (20% by default, and again at half that level) while unplugged, the island opens automatically for 10 seconds with a red warning.
 - **Bluetooth device batteries**: up to two devices (the ones with the lowest charge) appear next to the Mac’s battery, with an icon and percentage. The tooltip shows the name and, for AirPods, left/right/case levels. Battery data comes from the standard BLE battery service (CoreBluetooth; macOS asks for Bluetooth permission the first time), the IOKit registry (keyboards, mice, controllers), `system_profiler` (AirPods), and, for **Nothing / CMF headphones**, their own RFCOMM protocol (the one used by the Nothing X app; it opens the channel, requests the battery level, and closes it, so it does not block Nothing X). A device will not appear if none of these sources provides its battery level. Warnings also appear for 20% and 10% (the island stays open for 10 seconds).
 - **Timer / Pomodoro**: in the *Tools* category. Includes focus and break presets, custom durations, pause, +1 minute, and cancel. When the island is collapsed, the countdown appears in the left ear (next to the music bars if something is playing). When the timer ends, the island opens automatically and plays a sound.
-- **Settings** (menu bar icon → *Settings…*, ⌘,): choose which modules to show, set the low-battery threshold and how long alerts keep the island open, configure clipboard history size and timer durations, enable launch at login, and change the global shortcut.
+- **Welcome window**: the first time you open Freesla, a short window explains how to open the island, offers to connect the coding agents installed on your Mac, and to open Freesla at login. You can open it again from Settings → *Show welcome*.
+- **Settings** (menu bar icon → *Settings…*, ⌘,): choose which modules to show, set the low-battery threshold and how long alerts keep the island open, configure clipboard history size and timer durations, enable launch at login and automatic updates, and change the global shortcut.
+- **Automatic updates** (from version 0.7): Freesla checks for new versions once a day with [Sparkle](https://sparkle-project.org), and offers to download and install them. Menu bar icon → *Check for Updates…* checks right away. Each update is signed (EdDSA) and verified before installing.
 - **Global shortcut** (⌃⌥N by default, configurable): expands or collapses the island from the keyboard (it stays open until you press the shortcut again or move the pointer over it and away). It is also available in the menu bar menu.
-- **Menu bar icon**: the Freesla logo (a *template* image that adapts to light and dark mode). The menu lets you refresh agent usage, empty the shelf, enable launch at login, and quit. For reliable launch at login, install the app in `/Applications` and enable it there.
+- **Menu bar icon**: the Freesla logo (a *template* image that adapts to light and dark mode). The menu lets you refresh agent usage, empty the shelf, enable launch at login, check for updates, uninstall, and quit. For reliable launch at login, install the app in `/Applications` and enable it there.
 
 > **Status: pre-release (0.x).** The app is still under development; features may change and bugs may occur.
 
@@ -43,8 +46,9 @@
    ```
 
    (Alternatively, try to open it, then choose *System Settings → Privacy & Security → Open Anyway*.)
-4. Click the Freesla menu bar icon and enable **Open at Login** if you want.
-5. Optional, for coding agent status: Settings → *Coding agents* (see [Requirements and setup](#requirements-and-setup)).
+4. The welcome window lets you connect your coding agents and enable **Open at Login** (both can be changed later in Settings; see [Requirements and setup](#requirements-and-setup)).
+
+You only need to do this once: from version 0.7, Freesla updates itself, and updates do not need the `xattr` step.
 
 ### Option 2: Build from source
 
@@ -62,8 +66,18 @@ To create the `.dmg` installer (requires `brew install create-dmg`; the first ti
 
 ### Uninstall
 
-Disable *Open at Login*, quit the app, and delete `/Applications/Freesla.app`. If you want, also delete
-`~/Library/Application Support/Freesla` and the hooks in `~/.claude/settings.json`.
+Use **Uninstall Freesla…** in the menu bar menu (or in Settings). After you confirm, it removes Freesla’s hooks from
+Claude Code and Codex (leaving the rest of their configuration untouched), disables *Open at Login*, deletes its data
+and preferences, moves the app to the Trash, and quits.
+
+Deleting the app is not enough on its own: its hooks would stay in your agents’ configuration. If you already deleted it,
+or you are on a version before 0.7, do it by hand:
+
+1. In `~/.claude/settings.json` and `~/.codex/hooks.json`, delete the hook entries whose command mentions `Freesla`
+   (or restore `<file>.freesla-backup` if you have not changed anything else since installing Freesla).
+2. Delete `~/Library/Application Support/Freesla` and `~/Library/Caches/com.sggz221.Freesla`, and run
+   `defaults delete com.sggz221.Freesla`.
+3. Remove Freesla from *System Settings → General → Login Items* if it is still there.
 
 ## Requirements and setup
 
@@ -87,7 +101,10 @@ Freesla/
   Island/     SwiftUI island views (Categories/: one view per expanded island category)
   Panel/      NotchPanel (floating window over the notch) and screen utilities
   Services/   music, Claude usage, agent events, shelf, system monitor…
-scripts/      app icon, background, and .dmg installer
+  Settings/   settings and welcome windows
+FreeslaTests/ unit tests (Swift Testing): xcodebuild test -scheme Freesla -destination 'platform=macOS'
+scripts/      app icon, background, .dmg installer, and update feed (appcast)
+appcast.xml   update feed read by installed copies (generated on each release)
 Design/       original logos (black and white)
 ```
 

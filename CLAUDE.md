@@ -8,6 +8,8 @@ El usuario viene de .NET/C# y está aprendiendo Swift: al implementar, explica b
 - Aislamiento por defecto `MainActor` (`SWIFT_DEFAULT_ACTOR_ISOLATION`).
 - Compilar para comprobar: `xcodebuild -scheme Freesla -configuration Debug build`
   (los avisos de SourceKit tipo "Cannot find X in scope" suelen ser del indexado; manda el resultado del build).
+- Si añades algo que la app deja en disco o en la configuración de otra app, quítalo también en `Uninstaller`
+  ("Desinstalar Freesla…") y en la sección *Uninstall* del README.
 - Tests: `xcodebuild test -scheme Freesla -destination 'platform=macOS'` (Swift Testing, carpeta `FreeslaTests/`,
   también con ⌘U en Xcode). La app hace de anfitrión, pero con los tests no arranca nada (`AppDelegate.isRunningTests`):
   ni panel, ni adaptador de música, ni scripts de hooks. Los tests nunca tocan archivos reales del usuario: lo que lee o
@@ -40,8 +42,9 @@ https://linear.app/projects-sggz221/project/freesla-10-7905987befdc
 
 Versionado `0.x.0` (pre-lanzamiento): se sube el minor en cada release con novedades.
 
-1. **Versión**: cambiar `MARKETING_VERSION` en `Freesla.xcodeproj/project.xcproj` (p. ej. `0.5.0` → `0.6.0`).
-   `CURRENT_PROJECT_VERSION` se deja en `1`.
+1. **Versión**: cambiar `MARKETING_VERSION` **y** `CURRENT_PROJECT_VERSION` en `Freesla.xcodeproj/project.xcproj`
+   al mismo valor (p. ej. `0.6.0` → `0.7.0`). Sparkle decide si hay actualización comparando `CURRENT_PROJECT_VERSION`
+   (`CFBundleVersion`): si no sube, las instalaciones no se actualizan.
 2. **README**: actualizar el nombre del `.dmg` en *Instalación → Opción 1* (`Freesla-<versión>.dmg`) y la sección
    *Qué hace* si cambió algo visible.
 3. **Commit y push** de la versión y el README a `main`:
@@ -62,6 +65,18 @@ Versionado `0.x.0` (pre-lanzamiento): se sube el minor en cada release con noved
    ```
    Formato de las notas (ver releases anteriores con `gh release view v0.4.0`): "Novedades:" con una viñeta por
    funcionalidad (**nombre en negrita**: qué hace y dónde se activa), y al final la nota de que la app no está
-   notarizada: tras moverla a /Applications ejecutar `xattr -dr com.apple.quarantine /Applications/Freesla.app`.
+   notarizada: tras moverla a /Applications ejecutar `xattr -dr com.apple.quarantine /Applications/Freesla.app`
+   (solo la primera instalación: las actualizaciones de Sparkle no lo necesitan).
+6. **Feed de actualizaciones** (Sparkle), **después** de subir el `.dmg` a la release (si no, las instalaciones
+   intentarían descargar un archivo que aún no existe):
+   ```sh
+   ./scripts/make-appcast.sh <versión> <notas.md>
+   git add appcast.xml && git commit -m "Appcast <versión>" && git push origin main
+   ```
+   El script firma el `.dmg` con la clave EdDSA privada del Llavero («Private key for signing Sparkle updates»)
+   y añade la versión a `appcast.xml`, que la app lee de `main` (`SUFeedURL`). Las notas van en el aviso de
+   actualización. **La clave privada no está en el repo**: sin ella no se puede publicar ninguna actualización.
+   Guarda una copia fuera del Mac con `generate_keys -x <archivo>` (está en
+   `DerivedData/…/SourcePackages/artifacts/sparkle/Sparkle/bin/`) y, en otro Mac, impórtala con `generate_keys -f`.
 
 La app se firma con el certificado de desarrollo del equipo (firma automática de Xcode) y **no** se notariza.

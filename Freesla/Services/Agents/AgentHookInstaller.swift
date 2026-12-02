@@ -182,6 +182,8 @@ struct AgentHookInstaller {
     private static let eventScript = #"""
     #!/bin/bash
     # Freesla: guarda cada evento de un agente de código para mostrar su estado en la isla. Lo genera Freesla; no lo edites.
+    # Si Freesla no está abierta, no se guarda nada: así no se acumulan archivos si se borró la app sin desinstalarla.
+    pgrep -x Freesla >/dev/null 2>&1 || exit 0
     agent="${1:-claude}"
     case "$agent" in ''|*[!a-z]*) agent=claude ;; esac
     dir="${FREESLA_DIR:-$HOME/Library/Application Support/Freesla}/agent-events"

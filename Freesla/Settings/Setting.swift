@@ -56,6 +56,8 @@ nonisolated enum Setting {
     static let hotKeyModifiers = SettingKey(name: "hotKeyModifiers", fallback: controlKey | optionKey)
     static let hotKeyLabel = SettingKey(name: "hotKeyLabel", fallback: "⌃⌥N")
     /// Lo escribe el AppDelegate: true si macOS rechazó el atajo (normalmente porque otra app ya lo usa).
+    /// La bienvenida del primer arranque ya se mostró (no vuelve a salir sola).
+    static let welcomeShown = SettingKey(name: "welcomeShown", fallback: false)
     static let hotKeyConflict = SettingKey(name: "hotKeyConflict", fallback: false)
 
     static var criticalBatteryThreshold: Int {
