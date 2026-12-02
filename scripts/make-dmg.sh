@@ -8,8 +8,9 @@ cd "$(dirname "$0")/.."
 
 APP="${1:-}"
 if [ -z "$APP" ]; then
-  xcodebuild -scheme Freesla -configuration Release -derivedDataPath build -quiet build
-  APP="build/Build/Products/Release/Freesla.app"
+  # ".noindex": Spotlight no indexa la carpeta, así que esta copia de la app no sale al buscar "Freesla".
+  xcodebuild -scheme Freesla -configuration Release -derivedDataPath build/DerivedData.noindex -quiet build
+  APP="build/DerivedData.noindex/Build/Products/Release/Freesla.app"
 fi
 [ -d "$APP" ] || { echo "No existe $APP" >&2; exit 1; }
 
