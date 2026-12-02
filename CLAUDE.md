@@ -6,6 +6,9 @@ El usuario viene de .NET/C# y está aprendiendo Swift: al implementar, explica b
 - Proyecto: `Freesla.xcodeproj` con carpeta sincronizada (`Freesla/`): los archivos nuevos entran solos en el target,
   no hay que tocar el proyecto.
 - Aislamiento por defecto `MainActor` (`SWIFT_DEFAULT_ACTOR_ISOLATION`).
+- Icono: Release usa `AppIcon` y Debug `AppIcon-Debug` (el mismo con una franja naranja "DEBUG", para distinguir la
+  copia de Xcode de la instalada). Lo elige `ASSETCATALOG_COMPILER_APPICON_NAME` con `FREESLA_ICON_SUFFIX_<config>`.
+  Si cambia el icono, regenera el de Debug: `swift scripts/make-debug-icon.swift`.
 - Compilar para comprobar: `xcodebuild -scheme Freesla -configuration Debug build`
   (los avisos de SourceKit tipo "Cannot find X in scope" suelen ser del indexado; manda el resultado del build).
 - Si añades algo que la app deja en disco o en la configuración de otra app, quítalo también en `Uninstaller`
