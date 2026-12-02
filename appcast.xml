@@ -3,6 +3,24 @@
     <channel>
         <title>Freesla</title>
         <item>
+            <title>0.8.0</title>
+            <pubDate>Wed, 02 Dec 2026 14:45:13 +0100</pubDate>
+            <sparkle:version>0.8.0</sparkle:version>
+            <sparkle:shortVersionString>0.8.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.6</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description sparkle:format="markdown"><![CDATA[Novedades:
+
+- **Freesla en inglés y en español**: la app sigue el idioma de tu Mac. El español es neutro, para España y Latinoamérica, y usa los mismos términos que macOS en cada región («Ajustes» o «Configuración»). Con cualquier otro idioma se muestra en inglés. Para elegir el idioma solo para Freesla: *Ajustes del Sistema → General → Idioma y región → Aplicaciones*.
+- **Arreglo**: en Ajustes, el botón *Ver la bienvenida* y el interruptor *Buscar actualizaciones automáticamente* no hacían nada. Ya funcionan.
+
+Es la primera actualización que llega sola: si tienes la 0.7.0, Freesla te la ofrecerá al arrancar.
+
+**Nota:** la app sigue sin estar notarizada. Si la instalas desde cero, tras moverla a /Applications ejecuta `xattr -dr com.apple.quarantine /Applications/Freesla.app` (solo esa vez: las actualizaciones no lo necesitan). Más detalle en el README.
+]]></description>
+            <enclosure url="https://github.com/Sggz221/Freesla/releases/download/v0.8.0/Freesla-0.8.0.dmg" length="3271056" type="application/octet-stream" sparkle:edSignature="5EwS+4x2xQP2PrOb7gYqkEHR3Ls+2kxZ4o/GDxNpnQtyBRR8j1PZEiUO5QB1q9aweORe2Bq12B6jUrcJq2bwBw=="/>
+        </item>
+        <item>
             <title>0.7.0</title>
             <pubDate>Wed, 02 Dec 2026 13:59:14 +0100</pubDate>
             <sparkle:version>0.7.0</sparkle:version>
