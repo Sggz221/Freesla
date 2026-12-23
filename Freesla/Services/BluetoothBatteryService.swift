@@ -49,54 +49,105 @@ final class BluetoothBatteryService {
     @ObservationIgnored private var polled: [BluetoothBattery] = []
     @ObservationIgnored private var gatt: [BluetoothBattery] = []
     @ObservationIgnored private var nothing: [BluetoothBattery] = []
+    /// Dispositivos que macOS da por desconectados (nombres en minúsculas), según `system_profiler`.
+    @ObservationIgnored private var disconnected: Set<String> = []
     @ObservationIgnored private var alerted: [String: Set<Int>] = [:]
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var isPolling = false
+    /// Algo cambió durante una lectura: su resultado puede ser antiguo, así que se repite al acabar.
+    @ObservationIgnored private var pollAgain = false
+    @ObservationIgnored private var changeTask: Task<Void, Never>?
+    @ObservationIgnored private let connections = BluetoothConnectionObserver()
     @ObservationIgnored private let gattReader = GATTBatteryReader()
     @ObservationIgnored private let nothingReader = NothingBatteryReader()
 
+    /// Empieza a leer (al activarlo en ajustes o encenderse la pantalla). Si ya estaba en marcha, no hace nada.
     func start() {
+        guard timer == nil else { return }
         gattReader.onUpdate = { [weak self] devices in
             self?.gatt = devices
             self?.merge()
         }
+        gattReader.onPowerChange = { [weak self] in self?.refresh() }
         gattReader.start()
         nothingReader.onUpdate = { [weak self] devices in
             self?.nothing = devices
             self?.merge()
         }
-        refresh()
+        connections.onChange = { [weak self] in self?.connectionsChanged() }
+        connections.start()
         let timer = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }
+        timer.tolerance = 10 // margen para que macOS agrupe despertares
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+        refresh()
     }
 
-    /// Vuelve a leer las fuentes (cada minuto y cada vez que se expande la isla).
-    func refresh() {
+    /// Deja de leer (desactivado en ajustes o pantalla apagada).
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+        changeTask?.cancel()
+    }
+
+    /// Se ha conectado o desconectado algo: se quita ya lo que falte y se relee todo cuando la conexión se asiente.
+    private func connectionsChanged() {
+        guard timer != nil else { return }
+        refresh()
+        changeTask?.cancel()
+        changeTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            self?.refresh(force: true)
+        }
+    }
+
+    /// Vuelve a leer las fuentes (cada minuto, al expandir la isla y al conectar o desconectar algo).
+    func refresh(force: Bool = false) {
+        guard timer != nil else { return }
         gattReader.rescan()
-        nothingReader.refresh()
-        guard !isPolling else { return }
+        nothingReader.refresh(force: force)
+        guard !isPolling else { pollAgain = true; return }
         isPolling = true
         DispatchQueue.global(qos: .utility).async { [weak self] in
-            let found = Self.readRegistry() + Self.readSystemProfiler()
+            let registry = Self.readRegistry()
+            let profiler = Self.readSystemProfiler()
             DispatchQueue.main.async {
                 MainActor.assumeIsolated {
-                    self?.polled = found
-                    self?.isPolling = false
-                    self?.merge()
+                    self?.pollFinished(registry + profiler.devices, disconnected: profiler.disconnected)
                 }
             }
         }
     }
 
+    private func pollFinished(_ devices: [BluetoothBattery], disconnected: Set<String>) {
+        polled = devices
+        self.disconnected = disconnected
+        isPolling = false
+        merge()
+        if pollAgain {
+            pollAgain = false
+            refresh()
+        }
+    }
+
     private func merge() {
-        var byID: [String: BluetoothBattery] = [:]
-        for device in gatt + polled + nothing { byID[device.id] = device } // las fuentes posteriores pisan a las anteriores
-        let merged = byID.values.sorted { $0.name < $1.name }
+        let merged = Self.merge(gatt: gatt, polled: polled, nothing: nothing, disconnected: disconnected)
         if merged != devices { devices = merged }
         checkLow()
+    }
+
+    /// Une las fuentes: si un dispositivo sale en varias, gana la última. Lo que macOS da por desconectado no se
+    /// muestra aunque una fuente aún lo recuerde.
+    nonisolated static func merge(gatt: [BluetoothBattery], polled: [BluetoothBattery], nothing: [BluetoothBattery],
+                                  disconnected: Set<String>) -> [BluetoothBattery] {
+        var byID: [String: BluetoothBattery] = [:]
+        for device in gatt where !disconnected.contains(device.id) { byID[device.id] = device }
+        for device in polled { byID[device.id] = device } // estas fuentes solo listan lo conectado
+        for device in nothing where !disconnected.contains(device.id) { byID[device.id] = device }
+        return byID.values.sorted { $0.name < $1.name }
     }
 
     private func checkLow() {
@@ -140,20 +191,30 @@ final class BluetoothBatteryService {
     }
 
     /// AirPods y demás: `system_profiler` lista los conectados con sus niveles ("85%").
-    nonisolated private static func readSystemProfiler() -> [BluetoothBattery] {
+    nonisolated private static func readSystemProfiler() -> (devices: [BluetoothBattery], disconnected: Set<String>) {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
         process.arguments = ["SPBluetoothDataType", "-json"]
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
-        guard (try? process.run()) != nil else { return [] }
+        guard (try? process.run()) != nil else { return ([], []) }
         let data = pipe.fileHandleForReading.readDataToEndOfFile() // antes de waitUntilExit, para no bloquear la tubería
         process.waitUntilExit()
+        return parseSystemProfiler(data)
+    }
 
+    /// Dispositivos conectados con batería, y los nombres (en minúsculas) de los que no están conectados.
+    nonisolated static func parseSystemProfiler(_ data: Data) -> (devices: [BluetoothBattery], disconnected: Set<String>) {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let sections = root["SPBluetoothDataType"] as? [[String: Any]],
-              let connected = sections.first?["device_connected"] as? [[String: Any]] else { return [] }
+              let section = sections.first else { return ([], []) }
+        // Con nada conectado, la clave `device_connected` no aparece.
+        let connected = section["device_connected"] as? [[String: Any]] ?? []
+        let notConnected = section["device_not_connected"] as? [[String: Any]] ?? []
+        // Dos dispositivos iguales comparten nombre: si uno está conectado, el nombre cuenta como conectado.
+        let connectedNames = Set(connected.flatMap(\.keys).map { $0.lowercased() })
+        let disconnected = Set(notConnected.flatMap(\.keys).map { $0.lowercased() }).subtracting(connectedNames)
 
         func level(_ info: [String: Any], _ key: String) -> Int? {
             (info[key] as? String).flatMap { Int($0.trimmingCharacters(in: CharacterSet(charactersIn: "% "))) }
@@ -178,48 +239,91 @@ final class BluetoothBatteryService {
                 ))
             }
         }
-        return result
+        return (result, disconnected)
     }
 }
 
 // MARK: - GATT (CoreBluetooth)
 
 /// Busca dispositivos ya conectados al Mac que ofrezcan el servicio estándar de batería (0x180F),
-/// se conecta y lee/escucha la característica "Battery Level" (0x2A19).
+/// se conecta, lee la característica "Battery Level" (0x2A19) y **suelta la conexión**.
+/// Si nos quedáramos conectados, nuestra propia conexión podría mantener vivo el enlace BLE: al desconectar el
+/// dispositivo no llegaría `didDisconnectPeripheral` y su batería se quedaría en la isla hasta reiniciar la app.
 /// CoreBluetooth pide permiso de Bluetooth la primera vez (ver NSBluetoothAlwaysUsageDescription).
 final class GATTBatteryReader: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private static let batteryService = CBUUID(string: "180F")
     private static let batteryLevel = CBUUID(string: "2A19")
+    /// Mínimo entre lecturas de un dispositivo, y tiempo máximo que se espera una respuesta.
+    private static let readInterval: TimeInterval = 20
 
     var onUpdate: (([BluetoothBattery]) -> Void)?
+    /// El Bluetooth se ha encendido o apagado.
+    var onPowerChange: (() -> Void)?
     private var central: CBCentralManager?
-    private var peripherals: [UUID: CBPeripheral] = [:]
+    /// Lecturas en curso (hay que retener el `CBPeripheral` mientras tanto).
+    private var reading: [UUID: CBPeripheral] = [:]
+    private var lastRead: [UUID: Date] = [:]
     private var levels: [UUID: BluetoothBattery] = [:]
 
     func start() {
+        guard central == nil else { return }
         central = CBCentralManager(delegate: self, queue: .main) // callbacks en el hilo principal
     }
 
-    /// Conecta con los que aún no hemos visto (los ya conectados nos avisan solos de los cambios).
+    /// Quita los que ya no están conectados y lee el nivel de los demás.
     func rescan() {
         guard let central, central.state == .poweredOn else { return }
-        for peripheral in central.retrieveConnectedPeripherals(withServices: [Self.batteryService])
-        where peripherals[peripheral.identifier] == nil {
-            peripherals[peripheral.identifier] = peripheral
+        let connected = central.retrieveConnectedPeripherals(withServices: [Self.batteryService])
+        let ids = Set(connected.map(\.identifier))
+        for (id, peripheral) in reading {
+            // Desconectado a medias, o no contesta: se suelta.
+            let isStuck = Date.now.timeIntervalSince(lastRead[id] ?? .distantPast) > Self.readInterval
+            if !ids.contains(id) || isStuck { release(peripheral) }
+        }
+        lastRead = lastRead.filter { ids.contains($0.key) }
+        let present = levels.filter { ids.contains($0.key) }
+        if present.count != levels.count {
+            levels = present
+            publish()
+        }
+
+        for peripheral in connected where reading[peripheral.identifier] == nil {
+            let id = peripheral.identifier
+            guard Date.now.timeIntervalSince(lastRead[id] ?? .distantPast) > Self.readInterval else { continue }
+            lastRead[id] = .now
+            reading[id] = peripheral
             peripheral.delegate = self
             central.connect(peripheral)
         }
     }
 
-    private func forget(_ peripheral: CBPeripheral) {
-        peripherals[peripheral.identifier] = nil
-        if levels.removeValue(forKey: peripheral.identifier) != nil { onUpdate?(Array(levels.values)) }
+    /// Termina una lectura y suelta nuestra conexión. Si el sistema u otra app lo usan, el dispositivo sigue conectado.
+    private func release(_ peripheral: CBPeripheral) {
+        reading[peripheral.identifier] = nil
+        central?.cancelPeripheralConnection(peripheral)
     }
+
+    /// La conexión se perdió a media lectura. (Tras `release` ya no está en `reading`: ese aviso es el nuestro.)
+    private func connectionLost(_ peripheral: CBPeripheral) {
+        guard reading.removeValue(forKey: peripheral.identifier) != nil else { return }
+        if levels.removeValue(forKey: peripheral.identifier) != nil { publish() }
+    }
+
+    private func publish() { onUpdate?(Array(levels.values)) }
 
     // MARK: CBCentralManagerDelegate (se llaman en la cola principal, por eso `assumeIsolated`)
 
     nonisolated func centralManagerDidUpdateState(_ central: CBCentralManager) {
-        MainActor.assumeIsolated { rescan() }
+        MainActor.assumeIsolated {
+            if central.state != .poweredOn {
+                // Al apagar el Bluetooth no llega un aviso por dispositivo: se olvida todo de golpe.
+                reading = [:]
+                lastRead = [:]
+                levels = [:]
+                publish()
+            }
+            onPowerChange?()
+        }
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
@@ -227,20 +331,20 @@ final class GATTBatteryReader: NSObject, CBCentralManagerDelegate, CBPeripheralD
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
-        MainActor.assumeIsolated { forget(peripheral) }
+        MainActor.assumeIsolated { connectionLost(peripheral) }
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
-        MainActor.assumeIsolated { forget(peripheral) }
+        MainActor.assumeIsolated { connectionLost(peripheral) }
     }
 
     // MARK: CBPeripheralDelegate
 
     nonisolated func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
         MainActor.assumeIsolated {
-            for service in peripheral.services ?? [] where service.uuid == Self.batteryService {
-                peripheral.discoverCharacteristics([Self.batteryLevel], for: service)
-            }
+            let services = (peripheral.services ?? []).filter { $0.uuid == Self.batteryService }
+            if services.isEmpty { release(peripheral) }
+            for service in services { peripheral.discoverCharacteristics([Self.batteryLevel], for: service) }
         }
     }
 
@@ -248,20 +352,21 @@ final class GATTBatteryReader: NSObject, CBCentralManagerDelegate, CBPeripheralD
         MainActor.assumeIsolated {
             for characteristic in service.characteristics ?? [] where characteristic.uuid == Self.batteryLevel {
                 peripheral.readValue(for: characteristic)
-                if characteristic.properties.contains(.notify) { peripheral.setNotifyValue(true, for: characteristic) }
             }
         }
     }
 
     nonisolated func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
         MainActor.assumeIsolated {
-            guard characteristic.uuid == Self.batteryLevel, let byte = characteristic.value?.first else { return }
+            guard characteristic.uuid == Self.batteryLevel, reading[peripheral.identifier] != nil else { return }
+            release(peripheral) // ya tenemos la respuesta (o un error): no nos quedamos conectados
+            guard error == nil, let byte = characteristic.value?.first else { return }
             let name = peripheral.name ?? String(localized: "Dispositivo Bluetooth")
             levels[peripheral.identifier] = BluetoothBattery(
                 name: name, percent: Int(min(byte, 100)),
                 symbol: BluetoothBattery.symbol(name: name, minorType: nil)
             )
-            onUpdate?(Array(levels.values))
+            publish()
         }
     }
 }

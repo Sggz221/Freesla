@@ -31,17 +31,17 @@ final class NothingBatteryReader: NSObject, IOBluetoothRFCOMMChannelDelegate {
         init(device: IOBluetoothDevice) { self.device = device }
     }
 
-    /// Lee todos los dispositivos Nothing conectados. Se ignora si ya se leyó hace menos de 20 s.
-    func refresh() {
-        guard current == nil, Date.now.timeIntervalSince(lastRun) > 20 else { return }
-        lastRun = .now
-
+    /// Lee todos los dispositivos Nothing conectados. No se repite la lectura si se hizo hace menos de 20 s
+    /// (salvo con `force`), pero los desconectados se quitan siempre.
+    func refresh(force: Bool = false) {
         let connected = ((IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice]) ?? []).filter { $0.isConnected() }
         let addresses = Set(connected.compactMap(\.addressString))
         let stale = results.keys.filter { !addresses.contains($0) } // desconectados desde la última vez
         stale.forEach { results[$0] = nil }
         if !stale.isEmpty { publish() }
 
+        guard current == nil, force || Date.now.timeIntervalSince(lastRun) > 20 else { return }
+        lastRun = .now
         queue = connected.filter { channelID(of: $0) != nil }
         startNext()
     }
@@ -119,7 +119,7 @@ final class NothingBatteryReader: NSObject, IOBluetoothRFCOMMChannelDelegate {
                 guard NothingProtocol.batteryReplies.contains(message.type) else { continue }
                 let readings = NothingProtocol.batteryReadings(from: message.payload)
                 if let battery = Self.battery(for: session.device, readings: readings),
-                   let address = session.device.addressString {
+                   let address = session.device.addressString, session.device.isConnected() {
                     results[address] = battery
                     publish()
                     return finish(session)
