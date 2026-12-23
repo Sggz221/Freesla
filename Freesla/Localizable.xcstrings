@@ -819,6 +819,22 @@
         }
       }
     },
+    "Calculando el tiempo restante…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculating time remaining…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculando el tiempo restante…"
+          }
+        }
+      }
+    },
     "Cancelar": {
       "localizations": {
         "en": {
@@ -831,6 +847,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancelar"
+          }
+        }
+      }
+    },
+    "Carga completa en %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fully charged in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga completa en %@"
           }
         }
       }
@@ -863,6 +895,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cerrar"
+          }
+        }
+      }
+    },
+    "Ciclos: %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cycles: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciclos: %lld"
           }
         }
       }
@@ -931,6 +979,38 @@
         }
       }
     },
+    "Con agentes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With agents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con agentes"
+          }
+        }
+      }
+    },
+    "Conectado a la corriente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugged in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado a la corriente"
+          }
+        }
+      }
+    },
     "Conectado · sin eventos aún": {
       "localizations": {
         "en": {
@@ -943,6 +1023,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conectado · sin eventos aún"
+          }
+        }
+      }
+    },
+    "Consumo actual del Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current power use"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consumo actual del Mac"
           }
         }
       }
@@ -1039,6 +1135,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der. %lld %%"
+          }
+        }
+      }
+    },
+    "Desactivado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado"
           }
         }
       }
@@ -1263,6 +1375,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "En el terminal"
+          }
+        }
+      }
+    },
+    "En pausa: batería baja": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused: low battery"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En pausa: batería baja"
           }
         }
       }
@@ -1587,6 +1715,22 @@
         }
       }
     },
+    "Hasta que lo quites": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until you turn it off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasta que lo quites"
+          }
+        }
+      }
+    },
     "Haz clic en el notch para abrir la isla.": {
       "localizations": {
         "en": {
@@ -1763,6 +1907,22 @@
         }
       }
     },
+    "La pantalla puede apagarse, y cerrar la tapa duerme el Mac igualmente.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The display can still turn off, and closing the lid still puts the Mac to sleep."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La pantalla puede apagarse, y cerrar la tapa duerme el Mac igualmente."
+          }
+        }
+      }
+    },
     "La versión descargada no supera la comprobación de firma, así que se ha descartado por seguridad. Descarga la última versión a mano desde GitHub.": {
       "localizations": {
         "en": {
@@ -1823,6 +1983,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Límites"
+          }
+        }
+      }
+    },
+    "Mantener despierto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep awake"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener despierto"
+          }
+        }
+      }
+    },
+    "Mantener el Mac despierto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Mac Awake"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener el Mac despierto"
           }
         }
       }
@@ -1983,6 +2175,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "No conectado"
+          }
+        }
+      }
+    },
+    "No dormir el Mac mientras un agente esté trabajando": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the Mac awake while an agent is working"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No dormir el Mac mientras un agente esté trabajando"
           }
         }
       }
@@ -2335,18 +2543,18 @@
         }
       }
     },
-    "Pon algo en TIDAL": {
+    "Pon algo de música": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Play something in TIDAL"
+            "value": "Play some music"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pon algo en TIDAL"
+            "value": "Pon algo de música"
           }
         }
       }
@@ -2363,6 +2571,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Portapapeles"
+          }
+        }
+      }
+    },
+    "Potencia de carga": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Charging power"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Potencia de carga"
           }
         }
       }
@@ -2395,6 +2619,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pulsa la combinación… (Esc cancela)"
+          }
+        }
+      }
+    },
+    "Quedan %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quedan %@"
+          }
+        }
+      }
+    },
+    "Quitar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar"
           }
         }
       }
@@ -2555,6 +2811,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salir"
+          }
+        }
+      }
+    },
+    "Salud: %lld %%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health: %lld%%"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salud: %lld %%"
           }
         }
       }
@@ -2961,6 +3233,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu notch se convierte en una isla: música, archivos, temporizador, estado del Mac y tus agentes de código, siempre a mano."
+          }
+        }
+      }
+    },
+    "Un agente está trabajando": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An agent is working"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un agente está trabajando"
           }
         }
       }

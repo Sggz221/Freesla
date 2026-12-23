@@ -10,11 +10,40 @@
 import Foundation
 import IOKit.ps
 
+/// Salud, ciclos y potencia: no están en la API pública de energía, salen del driver de la batería (IOKit).
+nonisolated struct BatteryDetails: Equatable {
+    /// Capacidad máxima actual respecto a la de fábrica, en % (la "capacidad máxima" de Ajustes del Sistema).
+    var health: Int?
+    var cycles: Int?
+    /// Vatios que entran (cargando) o salen (con batería), siempre en positivo.
+    var watts: Double?
+
+    init(properties: [String: Any]) {
+        let data = properties["BatteryData"] as? [String: Any] ?? [:]
+        // Según el modelo y la versión de macOS, la clave está en un nivel o en el otro.
+        func number(_ key: String) -> NSNumber? { (properties[key] ?? data[key]) as? NSNumber }
+
+        if let full = number("NominalChargeCapacity")?.doubleValue,
+           let design = number("DesignCapacity")?.doubleValue, design > 0 {
+            health = min(100, Int((full / design * 100).rounded())) // nueva, puede superar un poco la de fábrica
+        }
+        cycles = number("CycleCount")?.intValue
+        // mV × mA = µW. La corriente es negativa al descargar (`int64Value` recupera el signo).
+        if let voltage = number("Voltage")?.doubleValue, let amperage = number("Amperage")?.int64Value {
+            watts = abs(voltage * Double(amperage)) / 1_000_000
+        }
+    }
+}
+
 @Observable
 final class BatteryService {
     private(set) var percent: Int?
     private(set) var isCharging = false
     private(set) var isPluggedIn = false
+    /// Minutos hasta agotarse o hasta la carga completa; nil mientras macOS lo calcula.
+    private(set) var minutesRemaining: Int?
+    /// Se lee solo con la categoría Sistema a la vista (ver `refreshDetails`).
+    private(set) var details: BatteryDetails?
 
     /// Umbral de "batería baja" (y el aviso más urgente).
     nonisolated static var lowThreshold: Int { UserDefaults.standard.value(Setting.lowBatteryThreshold) }
@@ -56,10 +85,23 @@ final class BatteryService {
             percent = current * 100 / max
             isCharging = description[kIOPSIsChargingKey] as? Bool ?? false
             isPluggedIn = description[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue
+            let key = isCharging ? kIOPSTimeToFullChargeKey : kIOPSTimeToEmptyKey
+            minutesRemaining = (description[key] as? Int).flatMap { $0 > 0 ? $0 : nil } // -1: calculando
             checkLow()
             return
         }
         percent = nil // sin batería interna
+    }
+
+    func refreshDetails() {
+        guard hasBattery else { return }
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        guard service != 0 else { return }
+        defer { IOObjectRelease(service) }
+        var unmanaged: Unmanaged<CFMutableDictionary>?
+        guard IORegistryEntryCreateCFProperties(service, &unmanaged, kCFAllocatorDefault, 0) == KERN_SUCCESS,
+              let properties = unmanaged?.takeRetainedValue() as? [String: Any] else { return }
+        details = BatteryDetails(properties: properties)
     }
 
     private func checkLow() {

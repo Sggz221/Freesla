@@ -21,12 +21,19 @@ final class ClaudeLogStats {
     @ObservationIgnored private var scanning = false
 
     func start() {
+        guard timer == nil else { return }
         refresh()
         let timer = Timer(timeInterval: 15, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }
+        timer.tolerance = 3
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+    }
+
+    func stop() {
+        timer?.invalidate()
+        timer = nil
     }
 
     func refresh() {

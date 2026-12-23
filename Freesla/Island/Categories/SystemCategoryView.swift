@@ -2,7 +2,7 @@
 //  SystemCategoryView.swift
 //  Freesla
 //
-//  Categoría Sistema: datos del Mac y gráficas en tiempo real de CPU, GPU, memoria y red.
+//  Categoría Sistema: datos del Mac, batería y gráficas en tiempo real de CPU, GPU, memoria y red.
 //  Las gráficas son de líneas rectas (sin suavizar) con un degradado que baja desde la línea.
 //
 
@@ -31,6 +31,8 @@ struct SystemCategoryView: View {
             .font(.system(size: 10))
             .foregroundStyle(.secondary)
             .lineLimit(1)
+
+            BatteryDetailRow()
 
             Grid(horizontalSpacing: 8, verticalSpacing: 8) {
                 GridRow {
@@ -65,6 +67,52 @@ struct SystemCategoryView: View {
 
     private func rate(_ samples: [MetricSample]) -> String {
         samples.last.map { "\(Fmt.bytes(UInt64($0.value)))/s" } ?? "—"
+    }
+}
+
+/// Batería en detalle: nivel, tiempo restante, salud, ciclos y vatios. No sale en un Mac sin batería.
+private struct BatteryDetailRow: View {
+    @Environment(IslandModel.self) private var model
+    @AppStorage(Setting.showMacBattery.name) private var enabled = Setting.showMacBattery.fallback
+
+    var body: some View {
+        let battery = model.battery
+        if enabled, let percent = battery.percent {
+            HStack(spacing: 6) {
+                Image(systemName: battery.isPluggedIn ? "powerplug.fill" : "battery.75percent")
+                    .foregroundStyle(battery.isLow ? Color.red : battery.isCharging ? Color.green : Color.secondary)
+                Text("\(percent) %").fontWeight(.semibold)
+                Text("·")
+                Text(status(battery))
+                Spacer(minLength: 8)
+                if let details = battery.details {
+                    if let watts = details.watts {
+                        Text(verbatim: "\(watts.formatted(.number.precision(.fractionLength(1)))) W")
+                            .help(battery.isPluggedIn ? String(localized: "Potencia de carga") : String(localized: "Consumo actual del Mac"))
+                    }
+                    if let health = details.health { Text("Salud: \(health) %") }
+                    if let cycles = details.cycles { Text("Ciclos: \(cycles)") }
+                }
+            }
+            .font(.system(size: 10))
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            // `.task` se cancela solo cuando la vista desaparece: con la isla cerrada no se lee nada.
+            .task {
+                while !Task.isCancelled {
+                    battery.refreshDetails()
+                    try? await Task.sleep(for: .seconds(5))
+                }
+            }
+        }
+    }
+
+    private func status(_ battery: BatteryService) -> String {
+        if battery.isPluggedIn && !battery.isCharging { return String(localized: "Conectado a la corriente") }
+        guard let minutes = battery.minutesRemaining else { return String(localized: "Calculando el tiempo restante…") }
+        let time = Fmt.duration(TimeInterval(minutes * 60))
+        return battery.isCharging ? String(localized: "Carga completa en \(time)") : String(localized: "Quedan \(time)")
     }
 }
 

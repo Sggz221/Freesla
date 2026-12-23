@@ -45,7 +45,7 @@ struct NowPlayingCard: View {
                 if model.nowPlaying.isAvailable {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("No suena nada").font(.system(size: 15, weight: .semibold))
-                        Text("Pon algo en TIDAL")
+                        Text("Pon algo de música")
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                     }

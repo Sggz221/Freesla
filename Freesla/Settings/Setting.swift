@@ -50,6 +50,10 @@ nonisolated enum Setting {
     static let timerCustomMinutes = SettingKey(name: "timerCustomMinutes", fallback: 10)
     static let timerSound = SettingKey(name: "timerSound", fallback: true)
 
+    // Mantener despierto
+    /// Que el Mac no se duerma mientras un agente trabaja.
+    static let keepAwakeWithAgents = SettingKey(name: "keepAwakeWithAgents", fallback: false)
+
     // Atajo global (códigos de Carbon; la etiqueta es solo para mostrarla)
     static let hotKeyEnabled = SettingKey(name: "hotKeyEnabled", fallback: true)
     static let hotKeyCode = SettingKey(name: "hotKeyCode", fallback: kVK_ANSI_N)

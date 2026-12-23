@@ -30,6 +30,7 @@ final class IslandModel {
     let timer: TimerService
     let permission: PermissionService
     let system: SystemMonitorService
+    let keepAwake: KeepAwakeService
 
     var notchSize = CGSize(width: 190, height: 32)
     /// false en monitores sin notch: ahí no hay cámara que tape el centro, así que mostramos la hora.
@@ -60,7 +61,7 @@ final class IslandModel {
 
     init(nowPlaying: NowPlayingService, claude: ClaudeProvider, codex: CodexProvider,
          agent: AgentEventWatcher, shelf: ShelfStore, battery: BatteryService, bluetooth: BluetoothBatteryService, clipboard: ClipboardStore, timer: TimerService,
-         permission: PermissionService, system: SystemMonitorService) {
+         permission: PermissionService, system: SystemMonitorService, keepAwake: KeepAwakeService) {
         self.nowPlaying = nowPlaying
         self.claude = claude
         self.codex = codex
@@ -72,6 +73,7 @@ final class IslandModel {
         self.timer = timer
         self.permission = permission
         self.system = system
+        self.keepAwake = keepAwake
     }
 
     /// Proveedor de un agente. `any AgentProvider` es un valor de "algún tipo que cumple el protocolo",

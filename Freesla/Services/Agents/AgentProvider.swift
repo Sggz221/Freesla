@@ -27,6 +27,8 @@ protocol AgentProvider: AnyObject {
     var isAvailable: Bool { get }
 
     func start()
+    /// Deja de releer los logs locales (pantalla apagada) o los retoma.
+    func setPaused(_ paused: Bool)
     /// Vuelve a leer el uso. Sin `force`, cada proveedor limita la frecuencia (se llama al terminar cada tarea).
     func refreshUsage(force: Bool)
 }
@@ -52,6 +54,10 @@ final class ClaudeProvider: AgentProvider {
     func start() {
         usage.start()
         logStats.start()
+    }
+
+    func setPaused(_ paused: Bool) {
+        paused ? logStats.stop() : logStats.start()
     }
 
     func refreshUsage(force: Bool) {

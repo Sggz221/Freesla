@@ -42,6 +42,7 @@ final class CodexProvider: AgentProvider {
     nonisolated static let home = URL.homeDirectory.appending(path: ".codex", directoryHint: .isDirectory)
 
     func start() {
+        guard timer == nil else { return }
         refreshUsage(force: true)
         // Leer es incremental (solo lo nuevo de cada archivo), así que es barato repetirlo.
         let timer = Timer(timeInterval: 30, repeats: true) { [weak self] _ in
@@ -50,6 +51,12 @@ final class CodexProvider: AgentProvider {
         timer.tolerance = 10
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+    }
+
+    func setPaused(_ paused: Bool) {
+        guard paused else { return start() }
+        timer?.invalidate()
+        timer = nil
     }
 
     func refreshUsage(force: Bool) {

@@ -39,10 +39,26 @@ final class ClipboardStore {
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var flashTask: Task<Void, Never>?
 
-    func start() {
+    /// Se desactivó en ajustes: lo que se copie mientras tanto no debe entrar al volver a activarlo.
+    @ObservationIgnored private var skipsCurrent = false
+
+    /// Mira el portapapeles solo si está activado en ajustes y la pantalla está encendida.
+    func update(enabled: Bool, paused: Bool) {
+        if !enabled { skipsCurrent = true }
+        guard enabled, !paused else {
+            timer?.invalidate()
+            timer = nil
+            return
+        }
+        guard timer == nil else { return }
+        if skipsCurrent {
+            lastChangeCount = NSPasteboard.general.changeCount
+            skipsCurrent = false
+        }
         let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }
+        timer.tolerance = 0.1 // margen para que macOS agrupe despertares
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
         poll()
@@ -57,8 +73,6 @@ final class ClipboardStore {
         let pasteboard = NSPasteboard.general
         guard pasteboard.changeCount != lastChangeCount else { return }
         lastChangeCount = pasteboard.changeCount
-        // Con el portapapeles desactivado no se guarda nada (ni se mira lo copiado).
-        guard UserDefaults.standard.value(Setting.showClipboard) else { return }
 
         let types = pasteboard.types ?? []
         guard !types.contains(where: Self.ignoredTypes.contains),

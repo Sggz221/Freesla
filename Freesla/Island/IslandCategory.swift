@@ -18,9 +18,9 @@ enum IslandCategory: String, CaseIterable, Identifiable {
     case media
     /// Estante de archivos, AirDrop y portapapeles.
     case files
-    /// Utilidades del día a día: temporizador (más adelante: calendario, notas…).
+    /// Utilidades del día a día: temporizador y mantener el Mac despierto (más adelante: calendario, notas…).
     case tools
-    /// Estado del Mac: gráficas en tiempo real de CPU, GPU, memoria y red.
+    /// Estado del Mac: batería y gráficas en tiempo real de CPU, GPU, memoria y red.
     case system
     /// Agentes de IA: uso y sesiones de Claude Code.
     case agents
@@ -52,8 +52,9 @@ enum IslandCategory: String, CaseIterable, Identifiable {
     var contentHeight: CGFloat {
         switch self {
         case .media: 120
-        case .files, .tools: 116
-        case .system: 196
+        case .files: 116
+        case .tools: 140 // temporizador + mantener despierto
+        case .system: 216
         case .agents: 300 // pestañas + tarjetas + gráfico
         }
     }
@@ -63,9 +64,8 @@ enum IslandCategory: String, CaseIterable, Identifiable {
     /// correspondiente para repintarse al cambiar el ajuste.
     var isEnabled: Bool {
         switch self {
-        case .tools: UserDefaults.standard.value(Setting.showTimer)
         case .system: UserDefaults.standard.value(Setting.showSystem)
-        case .media, .files, .agents: true
+        case .media, .files, .tools, .agents: true
         }
     }
 

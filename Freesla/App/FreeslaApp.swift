@@ -34,6 +34,12 @@ struct FreeslaApp: App {
             Button("Vaciar estante", systemImage: "trash") {
                 appDelegate.model.shelf.clear()
             }
+            Toggle("Mantener el Mac despierto", isOn: Binding {
+                appDelegate.model.keepAwake.manual != .off
+            } set: { enabled in
+                enabled ? appDelegate.model.keepAwake.keep(minutes: nil) : appDelegate.model.keepAwake.stop()
+            })
+            .disabled(appDelegate.model.battery.isLow)
             Toggle("Abrir al iniciar sesión", isOn: $launchAtLogin)
                 .onChange(of: launchAtLogin) { _, enabled in
                     launchAtLogin = LoginItem.set(enabled) // si macOS lo rechaza, volvemos al estado real

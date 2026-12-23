@@ -87,7 +87,6 @@ struct CategoryRail: View {
     @Environment(IslandModel.self) private var model
     // No se usa directamente: está para que la barra se repinte al activar/desactivar módulos en ajustes
     // (`IslandCategory.isEnabled` lee UserDefaults, que SwiftUI no observa por sí solo).
-    @AppStorage(Setting.showTimer.name) private var showTimer = Setting.showTimer.fallback
     @AppStorage(Setting.showSystem.name) private var showSystem = Setting.showSystem.fallback
 
     private static let itemHeight: CGFloat = 24

@@ -2,15 +2,89 @@
 //  ToolsCategoryView.swift
 //  Freesla
 //
-//  Categoría Herramientas: por ahora el temporizador (su "oreja" de la isla contraída y su panel).
+//  Categoría Herramientas: el temporizador (su "oreja" de la isla contraída y su panel) y mantener el Mac despierto.
 //  Cuando haya más herramientas, añadir un enum de pestañas y un `SubTabPicker`, como en Archivos.
 //
 
 import SwiftUI
 
 struct ToolsCategoryView: View {
+    @AppStorage(Setting.showTimer.name) private var showTimer = Setting.showTimer.fallback
+
     var body: some View {
-        TimerView()
+        VStack(spacing: 8) {
+            if showTimer { TimerView() }
+            KeepAwakeRow()
+        }
+    }
+}
+
+/// Mantener el Mac despierto: un rato, hasta quitarlo, o mientras trabaje un agente.
+private struct KeepAwakeRow: View {
+    @Environment(IslandModel.self) private var model
+    @AppStorage(Setting.keepAwakeWithAgents.name) private var withAgents = Setting.keepAwakeWithAgents.fallback
+
+    var body: some View {
+        let service = model.keepAwake
+        let batteryLow = model.battery.isLow
+        HStack(spacing: 6) {
+            Image(systemName: service.reason == nil ? "moon.zzz" : "cup.and.saucer.fill")
+                .foregroundStyle(service.reason == nil ? Color.secondary : Color.orange)
+                .frame(width: 20)
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Mantener despierto").font(.system(size: 11, weight: .semibold))
+                TimelineView(.everyMinute) { _ in
+                    Text(status(service, batteryLow: batteryLow))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .lineLimit(1)
+            Spacer(minLength: 4)
+            if service.manual == .off {
+                Group {
+                    pill(Text(verbatim: "30 min")) { service.keep(minutes: 30) }
+                    pill(Text(verbatim: "1 h")) { service.keep(minutes: 60) }
+                    pill(Text(Image(systemName: "infinity"))) { service.keep(minutes: nil) }
+                        .help(String(localized: "Hasta que lo quites"))
+                        .accessibilityLabel(String(localized: "Hasta que lo quites"))
+                }
+                .disabled(batteryLow)
+                .opacity(batteryLow ? 0.4 : 1)
+            } else {
+                pill(Text("Quitar")) { service.stop() }
+            }
+            pill(Text("Con agentes"), selected: withAgents) { withAgents.toggle() }
+                .help(String(localized: "No dormir el Mac mientras un agente esté trabajando"))
+        }
+        .frame(height: 36)
+        .padding(.horizontal, 10)
+        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+        .help(String(localized: "La pantalla puede apagarse, y cerrar la tapa duerme el Mac igualmente."))
+    }
+
+    private func status(_ service: KeepAwakeService, batteryLow: Bool) -> String {
+        if batteryLow { return String(localized: "En pausa: batería baja") }
+        switch (service.reason, service.manual) {
+        case (.agents, _): return String(localized: "Un agente está trabajando")
+        case (.manual, .until(let date)): return String(localized: "Quedan \(Fmt.remaining(until: date))")
+        case (.manual, _): return String(localized: "Hasta que lo quites")
+        case (nil, _): return String(localized: "Desactivado")
+        }
+    }
+
+    private func pill(_ label: Text, selected: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            label
+                .font(.system(size: 10, weight: .semibold))
+                .padding(.horizontal, 9)
+                .frame(height: 22)
+                .foregroundStyle(selected ? Color.black : Color.white)
+                .background(selected ? Color.orange : Color.white.opacity(0.12), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

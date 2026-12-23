@@ -24,7 +24,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         clipboard: ClipboardStore(),
         timer: TimerService(),
         permission: PermissionService(),
-        system: SystemMonitorService()
+        system: SystemMonitorService(),
+        keepAwake: KeepAwakeService()
     )
 
     // Propiedades: viven mientras viva el AppDelegate. Swift usa ARC (Automatic Reference Counting):
@@ -52,6 +53,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// La isla está escondida porque hay algo a pantalla completa en su pantalla.
     private var hiddenForFullScreen = false
     private var lastFullScreenCheck = Date.distantPast
+    /// Pantalla apagada: nadie mira la isla, así que se paran los sondeos (ver `updatePolling`).
+    private var screensAsleep = false
 
     /// SMAppService no dice a qué ruta apunta el registro, así que guardamos la ruta con la que
     /// nos registramos. Si la app ahora corre desde otra (p. ej. se movió a /Applications) y el
@@ -116,20 +119,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             openForAlert()
             if UserDefaults.standard.value(Setting.timerSound) { NSSound(named: "Glass")?.play() }
         }
-        model.bluetooth.start()
-        model.clipboard.start()
         model.permission.onRequest = { [weak self] _ in self?.openForPermission() }
         model.permission.start()
         AgentHookInstaller.writeScripts(waitSeconds: UserDefaults.standard.value(Setting.permissionWaitSeconds))
         registerHotKey()
-        updateSystemMonitor()
+        updatePolling()
+        observeKeepAwake()
         // Cambios en la ventana de ajustes (p. ej. otro atajo): UserDefaults avisa con esta notificación.
         observers.append(NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.registerHotKey()
-                self?.updateSystemMonitor()
+                self?.updatePolling()
+                self?.updateKeepAwake()
             }
         })
 
@@ -152,6 +155,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.recheckFullScreenAfterTransition()
             }
         })
+        // La pantalla se apaga o se enciende.
+        for (name, asleep) in [(NSWorkspace.screensDidSleepNotification, true), (NSWorkspace.screensDidWakeNotification, false)] {
+            observers.append(NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.screensAsleep = asleep
+                    self?.updatePolling()
+                }
+            })
+        }
         // Monitor conectado/desconectado o cambio de resolución.
         observers.append(NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
@@ -195,11 +207,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         defaults.set(hotKey == nil, forKey: Setting.hotKeyConflict.name) // nil = macOS lo rechazó
     }
 
+    /// Pone en marcha o para todo lo que se lee cada cierto tiempo, según los ajustes y si la pantalla está encendida.
+    /// Se puede llamar las veces que haga falta: lo que ya está como debe no cambia.
+    private func updatePolling() {
+        let defaults = UserDefaults.standard
+        model.clipboard.update(enabled: defaults.value(Setting.showClipboard), paused: screensAsleep)
+        if defaults.value(Setting.showBluetoothBattery) && !screensAsleep { model.bluetooth.start() } else { model.bluetooth.stop() }
+        model.claude.setPaused(screensAsleep)
+        model.codex.setPaused(screensAsleep)
+        updateSystemMonitor()
+    }
+
+    /// Le cuenta a `KeepAwakeService` si hay agentes trabajando y cómo va la batería.
+    private func updateKeepAwake() {
+        let withAgents = UserDefaults.standard.value(Setting.keepAwakeWithAgents)
+        model.keepAwake.update(agentsUntil: withAgents ? model.agent.workingUntil : nil, batteryLow: model.battery.isLow)
+    }
+
+    /// Repite `updateKeepAwake` cada vez que cambian las sesiones o la batería (mismo patrón que `observeIslandState`).
+    private func observeKeepAwake() {
+        withObservationTracking {
+            _ = model.agent.sessions
+            _ = model.battery.isLow
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeKeepAwake() }
+        }
+        updateKeepAwake()
+    }
+
     /// El monitor del sistema muestrea siempre que esté activado en ajustes, para que las gráficas
     /// ya tengan historial al abrir la isla: cada 5 s con la isla cerrada y cada segundo abierta
     /// (eso lo cambia `IslandModel.expand/collapse`).
     private func updateSystemMonitor() {
-        let enabled = UserDefaults.standard.value(Setting.showSystem)
+        let enabled = UserDefaults.standard.value(Setting.showSystem) && !screensAsleep
         if enabled && !model.system.isRunning {
             model.system.setLive(model.isExpanded) // por si se activa con la isla ya abierta
             model.system.start()
